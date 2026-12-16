@@ -98,10 +98,12 @@ export async function publishExport(uid, token) {
   const since = new Date(Date.now() - 2 * 24 * 3600 * 1000);
   const q = query(mealsCol(uid), where('eatenAt', '>=', Timestamp.fromDate(since)), orderBy('eatenAt', 'asc'));
   const snap = await getDocs(q);
+  // Les nutriments à 0 sont omis : le raccourci n'envoie à Santé que les clés présentes.
+  const dropZeros = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof v !== 'number' || v > 0));
   const meals = snap.docs.map((d) => {
     const m = d.data();
     const t = m.totals || {};
-    return {
+    return dropZeros({
       id: d.id,
       name: m.name || 'Repas',
       mealType: m.mealType || '',
@@ -115,7 +117,7 @@ export async function publishExport(uid, token) {
       sugar_g: r1(t.sugar),
       sodium_mg: Math.round(Number(t.sodium_mg) || 0),
       ...Object.fromEntries(EXTRA_NUTRIENTS.map((x) => [x.key, Math.round((Number(m.extra?.[x.key]) || 0) * 100) / 100]))
-    };
+    });
   });
   const json = JSON.stringify({ app: 'Foatch', version: 1, generatedAt: new Date().toISOString(), meals });
   await setDoc(doc(db, 'exports', token), { uid, json, updatedAt: serverTimestamp() });
