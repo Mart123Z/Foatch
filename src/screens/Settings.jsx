@@ -3,14 +3,25 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
 import { testKey } from '../gemini.js';
 import { exportUrl, rotateExportToken, DEFAULT_MODEL } from '../data.js';
-import { timeLabel } from '../util.js';
+import { timeLabel, DEFAULT_GOALS } from '../util.js';
+
+const MACRO_FIELDS = [
+  { key: 'goalProtein', label: 'Protéines', color: 'var(--c-protein)', fallback: DEFAULT_GOALS.protein },
+  { key: 'goalCarbs', label: 'Glucides', color: 'var(--c-carbs)', fallback: DEFAULT_GOALS.carbs },
+  { key: 'goalFat', label: 'Lipides', color: 'var(--c-fat)', fallback: DEFAULT_GOALS.fat }
+];
 
 const GUIDE_URL = 'https://github.com/Mart123Z/Foatch/blob/main/docs/raccourci-sante.md';
 
 export default function Settings({ user, profile, updateProfile, refreshExport }) {
   const [key, setKey] = useState(profile.geminiKey || '');
   const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
-  const [goal, setGoal] = useState(profile.goalKcal || 2200);
+  const [goal, setGoal] = useState(profile.goalKcal || DEFAULT_GOALS.kcal);
+  const [macroGoals, setMacroGoals] = useState({
+    goalProtein: profile.goalProtein || DEFAULT_GOALS.protein,
+    goalCarbs: profile.goalCarbs || DEFAULT_GOALS.carbs,
+    goalFat: profile.goalFat || DEFAULT_GOALS.fat
+  });
   const [keyStatus, setKeyStatus] = useState(profile.geminiKey ? 'saved' : '');
   const [keyError, setKeyError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -97,13 +108,30 @@ export default function Settings({ user, profile, updateProfile, refreshExport }
       </div>
 
       <h3 className="section">Objectifs</h3>
-      <div className="card between">
-        <label htmlFor="goal">Calories par jour</label>
-        <div className="row">
-          <input id="goal" type="number" inputMode="numeric" className="num" value={goal} onChange={(e) => setGoal(e.target.value)}
-            onBlur={() => updateProfile({ goalKcal: Number(goal) || 2200 })} />
-          <span>kcal</span>
+      <div className="card goals">
+        <div className="between">
+          <label htmlFor="goal">Calories par jour</label>
+          <div className="row">
+            <input id="goal" type="number" inputMode="numeric" className="num" value={goal} onChange={(e) => setGoal(e.target.value)}
+              onBlur={() => updateProfile({ goalKcal: Number(goal) || DEFAULT_GOALS.kcal })} />
+            <span className="unit-col">kcal</span>
+          </div>
         </div>
+        {MACRO_FIELDS.map((f) => (
+          <div className="between" key={f.key}>
+            <label htmlFor={f.key} className="row"><i className="dot" style={{ background: f.color }} />{f.label}</label>
+            <div className="row">
+              <input id={f.key} type="number" inputMode="numeric" className="num" value={macroGoals[f.key]}
+                onChange={(e) => setMacroGoals((g) => ({ ...g, [f.key]: e.target.value }))}
+                onBlur={() => updateProfile({ [f.key]: Number(macroGoals[f.key]) || f.fallback })} />
+              <span className="unit-col">g</span>
+            </div>
+          </div>
+        ))}
+        <p className="small muted">
+          Tes macros font environ {Math.round((Number(macroGoals.goalProtein) || 0) * 4 + (Number(macroGoals.goalCarbs) || 0) * 4 + (Number(macroGoals.goalFat) || 0) * 9).toLocaleString('fr-FR')} kcal
+          (4 kcal par gramme de protéines ou de glucides, 9 par gramme de lipides).
+        </p>
       </div>
     </div>
   );

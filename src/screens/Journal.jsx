@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { watchMealsOfDay } from '../data.js';
-import { sumItems, fmt, timeLabel, dayLabel, isToday } from '../util.js';
-import { IconBack, IconNext, IconHeart } from '../icons.jsx';
+import { fmt, timeLabel, dayLabel, isToday, goalsOf, mealTotals } from '../util.js';
+import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
+import TrendChart from './TrendChart.jsx';
 
 export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
   const [meals, setMeals] = useState(null);
+  const [showChart, setShowChart] = useState(() => localStorage.getItem('foatch.chartOpen') === '1');
+  const toggleChart = () => setShowChart((v) => { localStorage.setItem('foatch.chartOpen', v ? '0' : '1'); return !v; });
 
   useEffect(() => {
     setMeals(null);
@@ -13,13 +16,19 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
 
   const totals = (meals || []).reduce(
     (t, m) => {
-      const s = m.totals || sumItems(m.items || []);
+      const s = mealTotals(m);
       return { kcal: t.kcal + (s.kcal || 0), protein: t.protein + (s.protein || 0), carbs: t.carbs + (s.carbs || 0), fat: t.fat + (s.fat || 0) };
     },
     { kcal: 0, protein: 0, carbs: 0, fat: 0 }
   );
-  const goal = Number(profile.goalKcal) || 2200;
+  const goals = goalsOf(profile);
+  const goal = goals.kcal;
   const pct = Math.min(100, (totals.kcal / goal) * 100);
+  const macroRows = [
+    { key: 'protein', label: 'Protéines', color: 'var(--c-protein)' },
+    { key: 'carbs', label: 'Glucides', color: 'var(--c-carbs)' },
+    { key: 'fat', label: 'Lipides', color: 'var(--c-fat)' }
+  ];
   const shift = (d) => { const n = new Date(day); n.setDate(n.getDate() + d); setDay(n); };
   const initial = (user.displayName || user.email || '?').charAt(0).toUpperCase();
 
@@ -42,10 +51,21 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
         <span className="summary-kcal">{fmt(totals.kcal)} <small>/ {fmt(goal)} kcal</small></span>
         <div className="bar"><div style={{ width: `${pct}%` }} /></div>
         <div className="macros">
-          <div><span>Protéines</span><b>{fmt(totals.protein)} g</b></div>
-          <div><span>Glucides</span><b>{fmt(totals.carbs)} g</b></div>
-          <div><span>Lipides</span><b>{fmt(totals.fat)} g</b></div>
+          {macroRows.map((r) => (
+            <div key={r.key}>
+              <span><i className="dot" style={{ background: r.color }} />{r.label}</span>
+              <b>{fmt(totals[r.key])} <small>/ {fmt(goals[r.key])} g</small></b>
+              <div className="bar thin"><div style={{ width: `${Math.min(100, (totals[r.key] / goals[r.key]) * 100)}%`, background: r.color }} /></div>
+            </div>
+          ))}
         </div>
+        <div className={showChart ? 'expand open' : 'expand'}>
+          <div>{showChart && <TrendChart uid={user.uid} endDay={day} goals={goals} />}</div>
+        </div>
+        <button className={showChart ? 'chevron open' : 'chevron'} onClick={toggleChart}
+          aria-expanded={showChart} aria-label={showChart ? 'Masquer le graphique' : 'Afficher le graphique des derniers jours'}>
+          <IconChevronDown />
+        </button>
       </section>
 
       <div className="health-line">

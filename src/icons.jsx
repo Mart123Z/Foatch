@@ -17,3 +17,4 @@ export const IconLogo = () => (
     <path d="M230.49 472.49H490.49" />
   </svg>
 );
+export const IconChevronDown = () => (<svg {...base} width={22} height={22} strokeWidth={2.4}><path d="M6 9l6 6 6-6" /></svg>);

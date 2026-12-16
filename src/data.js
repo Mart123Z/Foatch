@@ -16,12 +16,12 @@ function randomToken() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Profil : clé Gemini, modèle, objectif calorique et jeton d'export.
+// Profil : clé Gemini, modèle, objectifs (calories et macros) et jeton d'export.
 export async function loadProfile(uid) {
   const snap = await getDoc(userRef(uid));
   let data = snap.exists() ? snap.data() : {};
   if (!data.exportToken) {
-    data = { goalKcal: 2200, model: DEFAULT_MODEL, geminiKey: '', ...data, exportToken: randomToken() };
+    data = { goalKcal: 2200, goalProtein: 130, goalCarbs: 250, goalFat: 70, model: DEFAULT_MODEL, geminiKey: '', ...data, exportToken: randomToken() };
     await setDoc(userRef(uid), data, { merge: true });
   }
   return data;
@@ -48,6 +48,17 @@ export function dayBounds(date) {
 
 export function watchMealsOfDay(uid, date, cb) {
   const [start, end] = dayBounds(date);
+  const q = query(
+    mealsCol(uid),
+    where('eatenAt', '>=', Timestamp.fromDate(start)),
+    where('eatenAt', '<', Timestamp.fromDate(end)),
+    orderBy('eatenAt', 'asc')
+  );
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+
+// Repas entre deux dates (pour le graphique de la page d'accueil).
+export function watchMealsBetween(uid, start, end, cb) {
   const q = query(
     mealsCol(uid),
     where('eatenAt', '>=', Timestamp.fromDate(start)),
