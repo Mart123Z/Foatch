@@ -21,7 +21,10 @@ export async function loadProfile(uid) {
   const snap = await getDoc(userRef(uid));
   let data = snap.exists() ? snap.data() : {};
   if (!data.exportToken) {
-    data = { goalKcal: 2200, goalProtein: 130, goalCarbs: 250, goalFat: 70, model: DEFAULT_MODEL, geminiKey: '', ...data, exportToken: randomToken() };
+    data = { goalKcal: 2200, goalProtein: 130, goalCarbs: 250, goalFat: 70, model: DEFAULT_MODEL, geminiKey: '',
+      // Compte tout neuf : l'assistant de démarrage s'affiche une fois pour fixer les objectifs.
+      ...(snap.exists() ? {} : { onboarded: false }),
+      ...data, exportToken: randomToken() };
     await setDoc(userRef(uid), data, { merge: true });
   }
   return data;

@@ -1,42 +1,36 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
-import { testKey } from '../gemini.js';
 import { exportUrl, rotateExportToken, DEFAULT_MODEL } from '../data.js';
-import { timeLabel, DEFAULT_GOALS } from '../util.js';
+import { fmt, goalsOf, timeLabel } from '../util.js';
 import { IconSpark } from '../icons.jsx';
-
-const MACRO_FIELDS = [
-  { key: 'goalProtein', label: 'Protéines', color: 'var(--c-protein)', fallback: DEFAULT_GOALS.protein },
-  { key: 'goalCarbs', label: 'Glucides', color: 'var(--c-carbs)', fallback: DEFAULT_GOALS.carbs },
-  { key: 'goalFat', label: 'Lipides', color: 'var(--c-fat)', fallback: DEFAULT_GOALS.fat }
-];
+import GeminiKey from './GeminiKey.jsx';
+import GoalsEditor, { MACROS } from './GoalsEditor.jsx';
 
 const GUIDE_URL = 'https://github.com/Mart123Z/Foatch/blob/main/docs/raccourci-sante.md';
 
-export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals }) {
-  const [key, setKey] = useState(profile.geminiKey || '');
-  const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
-  const [goal, setGoal] = useState(profile.goalKcal || DEFAULT_GOALS.kcal);
-  const [macroGoals, setMacroGoals] = useState({
-    goalProtein: profile.goalProtein || DEFAULT_GOALS.protein,
-    goalCarbs: profile.goalCarbs || DEFAULT_GOALS.carbs,
-    goalFat: profile.goalFat || DEFAULT_GOALS.fat
-  });
-  const [keyStatus, setKeyStatus] = useState(profile.geminiKey ? 'saved' : '');
-  const [keyError, setKeyError] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+// D'où viennent les objectifs affichés : IA, saisie manuelle ou valeurs par défaut.
+function goalsOrigin(profile) {
+  const when = profile.goalsUpdatedAt ? new Date(profile.goalsUpdatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+  if (profile.goalsSource === 'ai') return ['Calculés par l\'IA', when && `le ${when}`, profile.goalsSummary].filter(Boolean).join(' · ');
+  if (profile.goalsSource === 'manual') return ['Entrés à la main', when && `le ${when}`].filter(Boolean).join(' · ');
+  return 'Valeurs par défaut, pas encore personnalisées';
+}
 
-  const saveKey = async () => {
-    setKeyError(''); setKeyStatus('testing');
-    try {
-      await testKey(key.trim());
-      await updateProfile({ geminiKey: key.trim() });
-      setKeyStatus('saved');
-    } catch (e) {
-      setKeyStatus(''); setKeyError(e.message);
-    }
+export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals }) {
+  const [editGoals, setEditGoals] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+  const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const goals = goalsOf(profile);
+  const usedAi = profile.goalsSource === 'ai';
+  const hasKey = Boolean(profile.geminiKey);
+
+  const saveManual = async (patch) => {
+    await updateProfile({ ...patch, goalsSource: 'manual', goalsUpdatedAt: new Date().toISOString() });
+    setEditGoals(false);
   };
 
   const copyUrl = async () => {
@@ -61,31 +55,48 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
     <div className="page">
       <h1>Réglages</h1>
 
-      <div className="card account">
-        <div className="avatar" aria-hidden="true">{initial}</div>
-        <div className="grow">
-          <b>{user.displayName || 'Mon compte'}</b>
-          <span className="muted small">{user.email}</span>
+      <h3 className="section">Mes objectifs</h3>
+      <section className="summary goals-card">
+        <div className="between">
+          <span className="summary-label">Objectif par jour</span>
+          <span className={usedAi ? 'origin ai' : 'origin'}>{usedAi && <IconSpark />}{usedAi ? 'IA' : profile.goalsSource === 'manual' ? 'Manuel' : 'Par défaut'}</span>
         </div>
-        <button className="link danger" onClick={() => signOut(auth)}>Déconnexion</button>
-      </div>
+        <span className="summary-kcal">{fmt(goals.kcal)} <small>kcal</small></span>
+        <div className="macros">
+          {MACROS.map((m) => (
+            <div key={m.key}>
+              <span><i className="dot" style={{ background: m.color }} />{m.label}</span>
+              <b>{fmt(goals[m.key])} <small>g</small></b>
+            </div>
+          ))}
+        </div>
+        <span className="summary-label small">{goalsOrigin(profile)}</span>
+        {!usedAi && (
+          <p className="goals-pitch">Pas sûr de tes chiffres ? Donne ton poids, ta taille, ton activité et ton but : l'IA calcule tes calories et tes macros, et t'explique pourquoi.</p>
+        )}
+        <button className="btn accent" onClick={onAiGoals}><IconSpark />{usedAi ? 'Recalculer avec l\'IA' : 'Fixer mes objectifs avec l\'IA'}</button>
+        {!editGoals && <button className="link on-dark" onClick={() => setEditGoals(true)}>Modifier à la main</button>}
+      </section>
+      {editGoals && <GoalsEditor profile={profile} onSave={saveManual} onCancel={() => setEditGoals(false)} />}
 
       <h3 className="section">Intelligence artificielle</h3>
       <div className="card stack">
-        <div className="between"><b>Fournisseur</b><span>Google Gemini (gratuit)</span></div>
-        <label htmlFor="key" className="small">Ta clé d'API Gemini</label>
-        <div className="row">
-          <input id="key" type="password" className="grow" value={key} autoComplete="off"
-            onChange={(e) => { setKey(e.target.value); setKeyStatus(''); }} placeholder="AIza…" />
-          <button className="btn dark small-btn" onClick={saveKey} disabled={!key.trim() || keyStatus === 'testing'}>
-            {keyStatus === 'testing' ? '…' : 'Enregistrer'}
-          </button>
+        <div className="between">
+          <div className="stack tight">
+            <b>Google Gemini</b>
+            <span className="small muted">Analyse tes repas et calcule tes objectifs</span>
+          </div>
+          <span className={hasKey ? 'pill ok-pill' : 'pill warn-pill'}>{hasKey ? '✓ Connectée' : 'À configurer'}</span>
         </div>
-        {keyStatus === 'saved' && <span className="ok">✓ Clé valide, enregistrée sur ton compte</span>}
-        {keyError && <span className="error">{keyError}</span>}
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Obtenir une clé gratuite sur Google AI Studio</a>
-        <button className="link left" onClick={() => setShowAdvanced(!showAdvanced)}>{showAdvanced ? 'Masquer' : 'Options avancées'}</button>
-        {showAdvanced && (
+        {!hasKey && <p className="small">Sans clé, Foatch ne peut pas analyser tes photos de repas ni calculer tes objectifs. La clé est gratuite.</p>}
+        {(!hasKey || showKey) && <GeminiKey profile={profile} updateProfile={updateProfile} intro={!hasKey} />}
+        {hasKey && (
+          <div className="row links-row">
+            {!showKey && <button className="link" onClick={() => setShowKey(true)}>Changer de clé</button>}
+            <button className="link" onClick={() => setShowAdvanced(!showAdvanced)}>{showAdvanced ? 'Masquer les options' : 'Options avancées'}</button>
+          </div>
+        )}
+        {hasKey && showAdvanced && (
           <div className="row">
             <input aria-label="Modèle Gemini" className="grow" value={model} onChange={(e) => setModel(e.target.value)} />
             <button className="btn ghost small-btn" onClick={() => updateProfile({ model: model.trim() || DEFAULT_MODEL })}>OK</button>
@@ -96,7 +107,7 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
       <h3 className="section">App Santé iPhone</h3>
       <div className="card stack">
         <p className="small">Le raccourci lit tes repas des 2 derniers jours (fichier JSON) et les ajoute dans Santé. Programme-le 1 à 3 fois par jour.</p>
-        <a className="btn accent" href={GUIDE_URL} target="_blank" rel="noreferrer">Guide pour créer le raccourci</a>
+        <a className="btn ghost" href={GUIDE_URL} target="_blank" rel="noreferrer">Guide pour créer le raccourci</a>
         <div className="between">
           <span>Lien privé du JSON</span>
           <button className="btn ghost small-btn" onClick={copyUrl}>{copied ? 'Copié ✓' : 'Copier'}</button>
@@ -108,41 +119,14 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
         <button className="link left" onClick={rotate}>Créer un nouveau lien privé</button>
       </div>
 
-      <h3 className="section">Objectifs</h3>
-      <div className="ai-card">
-        <div className="row">
-          <div className="ai-icon"><IconSpark /></div>
-          <div className="stack">
-            <b>Fixer mes objectifs avec l'IA</b>
-            <span className="small">Quelques infos et ton but, l'IA calcule le reste.</span>
-          </div>
+      <h3 className="section">Compte</h3>
+      <div className="card account">
+        <div className="avatar" aria-hidden="true">{initial}</div>
+        <div className="grow">
+          <b>{user.displayName || 'Mon compte'}</b>
+          <span className="muted small">{user.email}</span>
         </div>
-        <button className="btn accent" onClick={onAiGoals}>Commencer</button>
-      </div>
-      <div className="card goals">
-        <div className="between">
-          <label htmlFor="goal">Calories par jour</label>
-          <div className="row">
-            <input id="goal" type="number" inputMode="numeric" className="num" value={goal} onChange={(e) => setGoal(e.target.value)}
-              onBlur={() => updateProfile({ goalKcal: Number(goal) || DEFAULT_GOALS.kcal })} />
-            <span className="unit-col">kcal</span>
-          </div>
-        </div>
-        {MACRO_FIELDS.map((f) => (
-          <div className="between" key={f.key}>
-            <label htmlFor={f.key} className="row"><i className="dot" style={{ background: f.color }} />{f.label}</label>
-            <div className="row">
-              <input id={f.key} type="number" inputMode="numeric" className="num" value={macroGoals[f.key]}
-                onChange={(e) => setMacroGoals((g) => ({ ...g, [f.key]: e.target.value }))}
-                onBlur={() => updateProfile({ [f.key]: Number(macroGoals[f.key]) || f.fallback })} />
-              <span className="unit-col">g</span>
-            </div>
-          </div>
-        ))}
-        <p className="small muted">
-          Tu peux toujours modifier les valeurs à la main. Tes macros font environ {Math.round((Number(macroGoals.goalProtein) || 0) * 4 + (Number(macroGoals.goalCarbs) || 0) * 4 + (Number(macroGoals.goalFat) || 0) * 9).toLocaleString('fr-FR')} kcal
-          (4 kcal par gramme de protéines ou de glucides, 9 par gramme de lipides).
-        </p>
+        <button className="link danger" onClick={() => signOut(auth)}>Déconnexion</button>
       </div>
     </div>
   );

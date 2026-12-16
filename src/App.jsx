@@ -7,6 +7,7 @@ import Journal from './screens/Journal.jsx';
 import NewMeal from './screens/NewMeal.jsx';
 import Settings from './screens/Settings.jsx';
 import AiGoals from './screens/AiGoals.jsx';
+import Onboarding from './screens/Onboarding.jsx';
 import { IconJournal, IconPlus, IconSettings } from './icons.jsx';
 
 export default function App() {
@@ -37,6 +38,15 @@ export default function App() {
       .catch((e) => console.warn('Export JSON', e));
 
   const go = (name, extra = {}) => setRoute({ name, ...extra });
+
+  // Premier lancement d'un nouveau compte : on fixe d'abord les objectifs.
+  if (profile.onboarded === false) {
+    return (
+      <div className="app">
+        <main className="content"><Onboarding user={user} profile={profile} updateProfile={updateProfile} /></main>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
