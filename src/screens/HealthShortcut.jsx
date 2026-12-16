@@ -7,6 +7,7 @@ import { getPlatform } from '../install.js';
 // Pour passer à un lien iCloud, il suffit de le mettre ici.
 const SHORTCUT_ICLOUD_URL = '';
 const SHORTCUT_FILE = 'Foatch Santé.shortcut';
+const BASE = import.meta.env.BASE_URL;
 const SHORTCUT_URL = SHORTCUT_ICLOUD_URL || `${import.meta.env.BASE_URL}${encodeURI(SHORTCUT_FILE)}`;
 
 // Étapes déjà faites sur cet appareil (lien copié, raccourci téléchargé)
@@ -114,10 +115,12 @@ export default function HealthShortcut({ user, profile, updateProfile, refreshEx
             </button>
             {showAuto && (
               <>
+                <video className="tuto-video" src={`${BASE}tuto-automatisation.mp4`} poster={`${BASE}tuto-automatisation.jpg`}
+                  controls playsInline preload="none" aria-label="Vidéo : automatiser le raccourci Foatch Santé" />
                 <ol className="key-steps auto-steps">
                   <li>Ouvre l'app <b>Raccourcis</b>, onglet <b>Automatisation</b>.</li>
                   <li>Touche <b>+</b>, puis <b>Heure de la journée</b>.</li>
-                  <li>Choisis une heure (14:00 par exemple) et <b>Tous les jours</b>.</li>
+                  <li>Choisis une heure (14:00 par exemple) et <b>Quotidien</b>.</li>
                   <li>Coche <b>Exécuter immédiatement</b>, puis <b>Suivant</b>.</li>
                   <li>Choisis <b>Foatch Santé</b>. C'est prêt.</li>
                 </ol>
