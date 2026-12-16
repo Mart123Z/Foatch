@@ -133,7 +133,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .login-hero { padding: calc(80px + var(--safe-top)) 28px 32px; display: flex; flex-direction: column; gap: 14px; max-width: 560px; }
 .login-hero h1 { font-size: 44px; letter-spacing: -1px; margin-top: 8px; }
 .login-hero p { margin: 0; font-size: 17px; line-height: 1.45; color: #C9DDD4; }
-.logo { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); color: var(--green); display: grid; place-items: center; }
+.logo { width: 64px; height: 64px; border-radius: 15px; background: #fff; color: #1D3C2F; box-shadow: 0 6px 18px rgba(0,0,0,.18); display: grid; place-items: center; }
 .login-sheet { background: var(--card); color: var(--ink); border-radius: 28px 28px 0 0; padding: 28px 24px calc(32px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 12px; }
 .login-sheet h2 { font-size: 22px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
