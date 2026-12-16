@@ -5,6 +5,7 @@ import { speechSupported, startDictation } from '../speech.js';
 import { getMeal, saveMeal, deleteMeal } from '../data.js';
 import { EXTRA_NUTRIENTS } from '../nutrients.js';
 import { mealTypeFor, MEAL_TYPES, sumItems, fmt, toLocalInput, isToday } from '../util.js';
+import AnalyzeLoader from '../AnalyzeLoader.jsx';
 import { IconBack, IconCamera, IconImage, IconMic, IconPlus, IconSpark, IconX } from '../icons.jsx';
 
 function defaultDate(day) {
@@ -21,6 +22,7 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [analysis, setAnalysis] = useState(null); // null, { done: false } ou { done: true, result }
   const stopRef = useRef(null);
 
   useEffect(() => {
@@ -62,18 +64,20 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
 
   const analyze = async () => {
     stopRef.current?.();
-    setError(''); setBusy(true);
+    setError(''); setBusy(true); setAnalysis({ done: false });
     try {
       const r = await analyzeMeal({ apiKey: profile.geminiKey, model: profile.model, mainImage, extraImages: extras, text });
       const thumb = mainImage ? await thumbFromDataUrl(mainImage) : '';
       const eatenAt = meal?.eatenAt || defaultDate(day);
-      setMeal({ ...r, thumb, eatenAt, mealType: meal?.mealType || mealTypeFor(eatenAt), photoCount: (mainImage ? 1 : 0) + extras.length });
-      setStep('review');
+      // L'écran d'attente termine son animation, puis affiche le résultat (voir showResult)
+      setAnalysis({ done: true, result: { ...r, thumb, eatenAt, mealType: meal?.mealType || mealTypeFor(eatenAt), photoCount: (mainImage ? 1 : 0) + extras.length } });
     } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
+      setError(e.message); setAnalysis(null); setBusy(false);
     }
+  };
+
+  const showResult = () => {
+    setMeal(analysis.result); setStep('review'); setAnalysis(null); setBusy(false);
   };
 
   const save = async () => {
@@ -115,6 +119,8 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
         onRetry={() => setStep('capture')} onSave={save} onDelete={remove} />
     );
   }
+
+  if (analysis) return <AnalyzeLoader done={analysis.done} onFinished={showResult} />;
 
   return (
     <div className="page with-footer">
