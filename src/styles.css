@@ -155,3 +155,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .field input { height: 48px; background: var(--field); font-size: 16px; }
 .switch { text-align: center; font-size: 14px; color: var(--ink2); margin: 0; }
 @media (min-width: 600px) { .login-sheet { max-width: 520px; margin: 0 auto 40px; width: 100%; border-radius: 28px; } }
+
+/* Autres nutriments */
+.extra-box { background: var(--card); border-radius: 16px; padding: 4px 14px; }
+.extra-box summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.extra-group { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
+.extra-group .label { margin: 6px 0 4px; }
+.extra-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; padding: 3px 0; }
+.extra-row input { width: 84px; height: 36px; text-align: right; padding: 0 8px; }
+.extra-row .unit { width: 28px; color: var(--muted); font-size: 13px; }

@@ -1,4 +1,5 @@
 import { DEFAULT_MODEL } from './data.js';
+import { EXTRA_NUTRIENTS } from './nutrients.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
@@ -24,10 +25,16 @@ const SCHEMA = {
     fiber: num,
     sugar: num,
     sodium_mg: num,
+    extra: {
+      type: 'OBJECT',
+      description: 'Autres nutriments du repas entier. 0 si absent ou négligeable.',
+      properties: Object.fromEntries(EXTRA_NUTRIENTS.map((x) => [x.key, { type: 'NUMBER', description: `${x.label} en ${x.unit}` }])),
+      required: EXTRA_NUTRIENTS.map((x) => x.key)
+    },
     confidence: { type: 'STRING', enum: ['faible', 'moyenne', 'bonne'] },
     notes: { type: 'STRING', description: 'Remarque courte, ou chaîne vide' }
   },
-  required: ['name', 'items', 'fiber', 'sugar', 'sodium_mg', 'confidence', 'notes']
+  required: ['name', 'items', 'fiber', 'sugar', 'sodium_mg', 'extra', 'confidence', 'notes']
 };
 
 const PROMPT = `Tu es un nutritionniste. Analyse ce repas et estime ses apports nutritionnels.
@@ -35,6 +42,7 @@ const PROMPT = `Tu es un nutritionniste. Analyse ce repas et estime ses apports 
 - Le texte de l'utilisateur, s'il y en a, donne des précisions (quantités, ingrédients cachés, huile, sauce…). Il a priorité sur ce que tu devines sur la photo.
 - Décompose le repas en aliments avec une quantité réaliste en grammes ou en unités, et pour chacun : kcal, protéines, glucides, lipides (en grammes).
 - Donne aussi pour le repas entier : fibres (g), sucres (g) et sodium (mg).
+- Dans "extra", estime pour le repas entier la caféine, l'eau bue, le détail des graisses, le cholestérol, les minéraux et les vitamines, dans les unités indiquées. Mets 0 quand le nutriment est absent ou négligeable (par ex. pas de caféine dans un steak). Une valeur donnée par l'utilisateur (ex. "200 mg de caféine") ou lue sur un emballage est prioritaire sur ton estimation. "water_ml" ne compte que l'eau bue comme boisson (verre d'eau, bouteille), pas l'eau contenue dans les aliments.
 - source = "emballage" si la valeur vient d'une étiquette, "texte" si elle vient surtout du texte, sinon "photo".
 - Réponds en français.`;
 
@@ -96,6 +104,7 @@ function normalize(r) {
       kcal: n(i.kcal), protein: n(i.protein), carbs: n(i.carbs), fat: n(i.fat)
     })),
     fiber: n(r.fiber), sugar: n(r.sugar), sodium_mg: n(r.sodium_mg),
+    extra: Object.fromEntries(EXTRA_NUTRIENTS.map((x) => [x.key, Math.round(n(r.extra?.[x.key]) * 100) / 100])),
     confidence: r.confidence || 'moyenne',
     notes: r.notes || ''
   };

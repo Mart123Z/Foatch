@@ -3,6 +3,7 @@ import {
   query, where, orderBy, onSnapshot, serverTimestamp, Timestamp
 } from 'firebase/firestore';
 import { db, projectId } from './firebase.js';
+import { EXTRA_NUTRIENTS } from './nutrients.js';
 
 export const DEFAULT_MODEL = 'gemini-flash-latest';
 
@@ -98,7 +99,8 @@ export async function publishExport(uid, token) {
       fat_g: r1(t.fat),
       fiber_g: r1(t.fiber),
       sugar_g: r1(t.sugar),
-      sodium_mg: Math.round(Number(t.sodium_mg) || 0)
+      sodium_mg: Math.round(Number(t.sodium_mg) || 0),
+      ...Object.fromEntries(EXTRA_NUTRIENTS.map((x) => [x.key, Math.round((Number(m.extra?.[x.key]) || 0) * 100) / 100]))
     };
   });
   const json = JSON.stringify({ app: 'Foatch', version: 1, generatedAt: new Date().toISOString(), meals });

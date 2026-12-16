@@ -3,6 +3,7 @@ import { analyzeMeal } from '../gemini.js';
 import { resizeImage, thumbFromDataUrl } from '../images.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { getMeal, saveMeal, deleteMeal } from '../data.js';
+import { EXTRA_NUTRIENTS } from '../nutrients.js';
 import { mealTypeFor, MEAL_TYPES, sumItems, fmt, toLocalInput, isToday } from '../util.js';
 import { IconBack, IconCamera, IconImage, IconMic, IconPlus, IconSpark, IconX } from '../icons.jsx';
 
@@ -89,6 +90,7 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
         thumb: meal.thumb || '',
         confidence: meal.confidence || '',
         notes: meal.notes || '',
+        extra: Object.fromEntries(EXTRA_NUTRIENTS.map((x) => [x.key, Number(meal.extra?.[x.key]) || 0])),
         totals: { ...s, fiber: Number(meal.fiber) || 0, sugar: Number(meal.sugar) || 0, sodium_mg: Number(meal.sodium_mg) || 0 }
       });
       onDone();
@@ -226,6 +228,25 @@ function Review({ meal, setMeal, busy, error, isEdit, onBack, onRetry, onSave, o
         {meal.confidence && <span className="chip warm">Confiance : {meal.confidence}</span>}
       </div>
       {meal.notes && <p className="muted small">{meal.notes}</p>}
+
+      <details className="extra-box">
+        <summary>Autres nutriments <span className="muted small">({EXTRA_NUTRIENTS.filter((x) => Number(meal.extra?.[x.key]) > 0).length} renseignés)</span></summary>
+        {['Boissons', 'Graisses', 'Minéraux', 'Vitamines'].map((g) => (
+          <div key={g} className="extra-group">
+            <span className="label">{g}</span>
+            {EXTRA_NUTRIENTS.filter((x) => x.group === g).map((x) => (
+              <label key={x.key} className="extra-row">
+                <span>{x.label}</span>
+                <span className="row">
+                  <input type="number" inputMode="decimal" value={meal.extra?.[x.key] ?? 0}
+                    onChange={(e) => set({ extra: { ...(meal.extra || {}), [x.key]: e.target.value } })} />
+                  <span className="unit">{x.unit}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        ))}
+      </details>
 
       <div className="label-row"><h2>Aliments</h2><span className="muted small">Touche pour corriger</span></div>
       <div className="items">

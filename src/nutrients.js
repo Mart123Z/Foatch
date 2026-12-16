@@ -1,0 +1,32 @@
+// Données nutritionnelles en plus des macros, toutes acceptées par l'app Santé.
+// key = clé dans Firestore et dans le JSON exporté ; unit = unité envoyée à Santé.
+export const EXTRA_NUTRIENTS = [
+  { key: 'caffeine_mg', label: 'Caféine', unit: 'mg', group: 'Boissons' },
+  { key: 'water_ml', label: 'Eau bue', unit: 'mL', group: 'Boissons' },
+  { key: 'saturated_fat_g', label: 'Graisses saturées', unit: 'g', group: 'Graisses' },
+  { key: 'monounsaturated_fat_g', label: 'Graisses mono-insaturées', unit: 'g', group: 'Graisses' },
+  { key: 'polyunsaturated_fat_g', label: 'Graisses polyinsaturées', unit: 'g', group: 'Graisses' },
+  { key: 'cholesterol_mg', label: 'Cholestérol', unit: 'mg', group: 'Graisses' },
+  { key: 'calcium_mg', label: 'Calcium', unit: 'mg', group: 'Minéraux' },
+  { key: 'iron_mg', label: 'Fer', unit: 'mg', group: 'Minéraux' },
+  { key: 'potassium_mg', label: 'Potassium', unit: 'mg', group: 'Minéraux' },
+  { key: 'magnesium_mg', label: 'Magnésium', unit: 'mg', group: 'Minéraux' },
+  { key: 'phosphorus_mg', label: 'Phosphore', unit: 'mg', group: 'Minéraux' },
+  { key: 'zinc_mg', label: 'Zinc', unit: 'mg', group: 'Minéraux' },
+  { key: 'copper_mg', label: 'Cuivre', unit: 'mg', group: 'Minéraux' },
+  { key: 'manganese_mg', label: 'Manganèse', unit: 'mg', group: 'Minéraux' },
+  { key: 'selenium_ug', label: 'Sélénium', unit: 'µg', group: 'Minéraux' },
+  { key: 'iodine_ug', label: 'Iode', unit: 'µg', group: 'Minéraux' },
+  { key: 'vitamin_a_ug', label: 'Vitamine A', unit: 'µg', group: 'Vitamines' },
+  { key: 'thiamin_mg', label: 'Vitamine B1 (thiamine)', unit: 'mg', group: 'Vitamines' },
+  { key: 'riboflavin_mg', label: 'Vitamine B2 (riboflavine)', unit: 'mg', group: 'Vitamines' },
+  { key: 'niacin_mg', label: 'Vitamine B3 (niacine)', unit: 'mg', group: 'Vitamines' },
+  { key: 'pantothenic_acid_mg', label: 'Vitamine B5', unit: 'mg', group: 'Vitamines' },
+  { key: 'vitamin_b6_mg', label: 'Vitamine B6', unit: 'mg', group: 'Vitamines' },
+  { key: 'folate_ug', label: 'Folates (B9)', unit: 'µg', group: 'Vitamines' },
+  { key: 'vitamin_b12_ug', label: 'Vitamine B12', unit: 'µg', group: 'Vitamines' },
+  { key: 'vitamin_c_mg', label: 'Vitamine C', unit: 'mg', group: 'Vitamines' },
+  { key: 'vitamin_d_ug', label: 'Vitamine D', unit: 'µg', group: 'Vitamines' },
+  { key: 'vitamin_e_mg', label: 'Vitamine E', unit: 'mg', group: 'Vitamines' },
+  { key: 'vitamin_k_ug', label: 'Vitamine K', unit: 'µg', group: 'Vitamines' }
+];
