@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: 'index.html',
+        // Le raccourci Santé se télécharge : ne pas le remplacer par la page de l'app
+        navigateFallbackDenylist: [/\.shortcut$/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
       }
     })
