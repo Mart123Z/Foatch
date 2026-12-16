@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
-import { exportUrl, rotateExportToken, DEFAULT_MODEL } from '../data.js';
-import { fmt, goalsOf, timeLabel } from '../util.js';
+import { DEFAULT_MODEL } from '../data.js';
+import { fmt, goalsOf } from '../util.js';
 import { IconSpark } from '../icons.jsx';
 import GeminiKey from './GeminiKey.jsx';
 import GoalsEditor, { MACROS } from './GoalsEditor.jsx';
-
-const GUIDE_URL = 'https://github.com/Mart123Z/Foatch/blob/main/docs/raccourci-sante.md';
+import HealthShortcut from './HealthShortcut.jsx';
 
 // D'où viennent les objectifs affichés : IA, saisie manuelle ou valeurs par défaut.
 function goalsOrigin(profile) {
@@ -22,7 +21,6 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
   const [showKey, setShowKey] = useState(false);
   const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const goals = goalsOf(profile);
   const usedAi = profile.goalsSource === 'ai';
@@ -31,22 +29,6 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
   const saveManual = async (patch) => {
     await updateProfile({ ...patch, goalsSource: 'manual', goalsUpdatedAt: new Date().toISOString() });
     setEditGoals(false);
-  };
-
-  const copyUrl = async () => {
-    await refreshExport();
-    try {
-      await navigator.clipboard.writeText(exportUrl(profile.exportToken));
-      setCopied(true); setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt('Copie ce lien :', exportUrl(profile.exportToken));
-    }
-  };
-
-  const rotate = async () => {
-    if (!window.confirm("Créer un nouveau lien ? L'ancien ne marchera plus, il faudra mettre à jour le raccourci.")) return;
-    const token = await rotateExportToken(user.uid, profile.exportToken);
-    await updateProfile({ exportToken: token });
   };
 
   const initial = (user.displayName || user.email || '?').charAt(0).toUpperCase();
@@ -105,19 +87,7 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
       </div>
 
       <h3 className="section">App Santé iPhone</h3>
-      <div className="card stack">
-        <p className="small">Le raccourci lit tes repas des 2 derniers jours (fichier JSON) et les ajoute dans Santé. Programme-le 1 à 3 fois par jour.</p>
-        <a className="btn ghost" href={GUIDE_URL} target="_blank" rel="noreferrer">Guide pour créer le raccourci</a>
-        <div className="between">
-          <span>Lien privé du JSON</span>
-          <button className="btn ghost small-btn" onClick={copyUrl}>{copied ? 'Copié ✓' : 'Copier'}</button>
-        </div>
-        <div className="between">
-          <span>Dernière mise à jour</span>
-          <span className="muted">{profile.lastExport ? timeLabel(new Date(profile.lastExport)) : 'à chaque repas'}</span>
-        </div>
-        <button className="link left" onClick={rotate}>Créer un nouveau lien privé</button>
-      </div>
+      <HealthShortcut user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport} />
 
       <h3 className="section">Compte</h3>
       <div className="card account">

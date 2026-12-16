@@ -4,6 +4,14 @@ Une PWA ne peut pas écrire directement dans l'app Santé. Foatch publie donc te
 des 2 derniers jours dans un fichier JSON privé, et un raccourci iPhone le lit puis
 enregistre chaque repas dans Santé. Une automatisation lance ce raccourci 1 à 3 fois par jour.
 
+## Le plus simple : l'installer depuis Foatch
+
+Dans **Réglages › App Santé iPhone**, suis les 4 étapes : copier ton lien privé, ajouter le
+raccourci tout prêt (`public/Foatch Santé.shortcut`, signé, sans lien dedans : il le demande
+à l'installation), le lancer une fois pour autoriser Santé, puis l'automatiser.
+
+La suite de ce guide explique comment il fonctionne, et comment le recréer à la main.
+
 ## 1. Copier ton lien privé
 
 Dans Foatch : **Réglages › App Santé iPhone › Lien privé du JSON › Copier**.
@@ -83,4 +91,4 @@ Refais-le pour d'autres heures (par ex. 20:00 et 23:30).
 
 - Le JSON contient les repas des 48 dernières heures : un repas saisi tard est quand même envoyé au passage suivant.
 - Si tu modifies un repas déjà envoyé, Santé garde l'ancienne valeur : corrige-la à la main dans Santé, ou supprime l'id de `foatch-envoyes.txt` avant de relancer.
-- **Créer un nouveau lien privé** (Réglages) invalide l'ancien : remplace-le dans l'action *Texte* du raccourci.
+- **Créer un nouveau lien privé** (Réglages) invalide l'ancien : réinstalle le raccourci depuis les Réglages, ou remplace le lien dans l'action *Texte*.
