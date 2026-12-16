@@ -6,6 +6,7 @@ import Login from './screens/Login.jsx';
 import Journal from './screens/Journal.jsx';
 import NewMeal from './screens/NewMeal.jsx';
 import Settings from './screens/Settings.jsx';
+import AiGoals from './screens/AiGoals.jsx';
 import { IconJournal, IconPlus, IconSettings } from './icons.jsx';
 
 export default function App() {
@@ -49,7 +50,11 @@ export default function App() {
             onDone={() => { refreshExport(); go('journal'); }} onCancel={() => go('journal')} />
         )}
         {route.name === 'settings' && (
-          <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport} />
+          <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport}
+            onAiGoals={() => go('ai-goals')} />
+        )}
+        {route.name === 'ai-goals' && (
+          <AiGoals profile={profile} updateProfile={updateProfile} onClose={() => go('settings')} />
         )}
       </main>
       {(route.name === 'journal' || route.name === 'settings') && (

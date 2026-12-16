@@ -198,3 +198,30 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .extra-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; padding: 3px 0; }
 .extra-row input { width: 84px; height: 36px; text-align: right; padding: 0 8px; }
 .extra-row .unit { width: 28px; color: var(--muted); font-size: 13px; }
+
+/* Objectifs par l'IA */
+.ai-card { background: var(--green); color: #fff; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ai-card .row { gap: 12px; align-items: center; }
+.ai-card .ai-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--green-mid); color: var(--accent); display: grid; place-items: center; flex: none; }
+.ai-card .stack { gap: 2px; } .ai-card .small { color: var(--green-soft); }
+.body-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.body-grid .span2 { grid-column: span 2; }
+.body-grid .field input { height: 44px; }
+.body-grid .textbox { background: var(--field); border-radius: 12px; }
+.label { display: block; }
+.seg-light { display: grid; gap: 3px; background: var(--line2); border-radius: 12px; padding: 3px; }
+.seg-light button { border: none; background: none; border-radius: 9px; height: 38px; font-size: 14px; font-weight: 600; color: var(--ink2); padding: 0 2px; min-width: 0; }
+.seg-light.small-seg button { font-size: 12px; }
+.seg-light button.on { background: var(--green); color: #fff; }
+.chips .chip { border: none; padding: 8px 12px; font: inherit; font-size: 13px; }
+.left-chip { align-self: flex-start; }
+.goal-result { padding-bottom: 14px; gap: 0; }
+.goal-kcal { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 0 12px; }
+.goal-kcal small { font-size: 16px; }
+.was { font-size: 13px; color: var(--green-soft); }
+.goal-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--green-mid); }
+.goal-row .dot { width: 10px; height: 10px; border-radius: 5px; }
+.goal-row b { font: 700 20px 'Space Grotesk', sans-serif; min-width: 74px; text-align: right; }
+.reasons { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ink2); }
+.footer.stack { display: flex; flex-direction: column; gap: 8px; }
+.footer.stack > .btn { width: 100%; }

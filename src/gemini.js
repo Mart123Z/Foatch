@@ -54,9 +54,15 @@ export async function analyzeMeal({ apiKey, model, mainImage, extraImages = [], 
     parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.split(',')[1] } });
   }
   if (parts.length === 1) throw new Error('Ajoute une photo ou une description du repas.');
+  const out = await callGemini({ apiKey, model, parts, schema: SCHEMA, temperature: 0.2 });
+  return normalize(out);
+}
+
+// Appel générique à Gemini avec réponse JSON imposée par un schéma.
+async function callGemini({ apiKey, model, parts, schema, temperature }) {
   const body = {
     contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: SCHEMA }
+    generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema }
   };
   const models = [model || DEFAULT_MODEL, ...FALLBACK_MODELS.filter((m) => m !== (model || DEFAULT_MODEL))];
   let lastError;
@@ -71,12 +77,62 @@ export async function analyzeMeal({ apiKey, model, mainImage, extraImages = [], 
     const data = await res.json();
     const out = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
     try {
-      return normalize(JSON.parse(out));
+      return JSON.parse(out);
     } catch {
       throw new Error("L'IA n'a pas renvoyé de résultat lisible. Réessaie.");
     }
   }
   throw lastError;
+}
+
+const GOALS_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    maintenance_kcal: { type: 'NUMBER', description: 'Dépense énergétique quotidienne estimée' },
+    kcal: num, protein: num, carbs: num, fat: num,
+    summary: { type: 'STRING', description: 'Étiquette très courte du but, ex. "Prise de muscle"' },
+    reasons: { type: 'ARRAY', items: { type: 'STRING' }, description: '3 phrases courtes et simples qui expliquent les chiffres' },
+    tip: { type: 'STRING', description: 'Un conseil court de suivi (pesée, ajustement)' }
+  },
+  required: ['maintenance_kcal', 'kcal', 'protein', 'carbs', 'fat', 'summary', 'reasons', 'tip']
+};
+
+const ACTIVITY_LABELS = {
+  low: 'faible (peu ou pas de sport)',
+  moderate: 'modérée (1 à 2 séances de sport par semaine)',
+  active: 'active (3 à 5 séances de sport par semaine)',
+  very: 'très active (sport presque tous les jours ou travail physique)'
+};
+
+// Propose des objectifs quotidiens (calories et macros) à partir du profil et du but décrit.
+export async function suggestGoals({ apiKey, model, body }) {
+  if (!apiKey) throw new Error('Ajoute ta clé Gemini dans Réglages.');
+  const prompt = `Tu es un diététicien du sport. Fixe des objectifs nutritionnels QUOTIDIENS pour cette personne.
+Profil :
+- Genre : ${body.sex === 'female' ? 'femme' : 'homme'}
+- Âge : ${body.age} ans
+- Poids : ${body.weight} kg
+- Taille : ${body.height} cm
+- Activité physique : ${ACTIVITY_LABELS[body.activity] || ACTIVITY_LABELS.moderate}
+- Activité au quotidien (marche, trajets, travail debout…) : ${body.daily?.trim() || 'non précisé'}
+- Ce que la personne veut faire : ${body.goalText?.trim() || 'garder son poids et manger équilibré'}
+
+Méthode :
+- Estime le métabolisme de base (Mifflin-St Jeor), puis la dépense totale en tenant compte du sport ET de l'activité de tous les jours décrite (marche, trajets à pied, escaliers, pas par jour…).
+- Ajuste selon le but : perte de gras environ -15 à -20 %, prise de muscle environ +200 à +300 kcal, maintien = dépense. Jamais en dessous de 1 500 kcal pour un homme ni 1 200 kcal pour une femme.
+- Protéines 1,6 à 2,2 g/kg selon le but, lipides 0,8 à 1 g/kg (au moins 20 % des calories), le reste en glucides.
+- Vérifie que protéines×4 + glucides×4 + lipides×9 ≈ calories. Arrondis les calories à 50 près et les grammes à 5 près.
+- Dans "reasons", explique en 3 phrases simples, en tutoyant, d'où viennent les chiffres, en citant ce que la personne a écrit.
+- Réponds en français.`;
+  const r = await callGemini({ apiKey, model, parts: [{ text: prompt }], schema: GOALS_SCHEMA, temperature: 0.3 });
+  const round = (v, step) => Math.round(n(v) / step) * step;
+  return {
+    maintenance: round(r.maintenance_kcal, 50),
+    kcal: round(r.kcal, 50), protein: round(r.protein, 5), carbs: round(r.carbs, 5), fat: round(r.fat, 5),
+    summary: r.summary || '',
+    reasons: (r.reasons || []).filter(Boolean).slice(0, 4),
+    tip: r.tip || ''
+  };
 }
 
 export async function testKey(apiKey) {
