@@ -4,6 +4,7 @@ import { auth } from '../firebase.js';
 import { testKey } from '../gemini.js';
 import { exportUrl, rotateExportToken, DEFAULT_MODEL } from '../data.js';
 import { timeLabel, DEFAULT_GOALS } from '../util.js';
+import { IconSpark } from '../icons.jsx';
 
 const MACRO_FIELDS = [
   { key: 'goalProtein', label: 'Protéines', color: 'var(--c-protein)', fallback: DEFAULT_GOALS.protein },
@@ -13,7 +14,7 @@ const MACRO_FIELDS = [
 
 const GUIDE_URL = 'https://github.com/Mart123Z/Foatch/blob/main/docs/raccourci-sante.md';
 
-export default function Settings({ user, profile, updateProfile, refreshExport }) {
+export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals }) {
   const [key, setKey] = useState(profile.geminiKey || '');
   const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
   const [goal, setGoal] = useState(profile.goalKcal || DEFAULT_GOALS.kcal);
@@ -108,6 +109,16 @@ export default function Settings({ user, profile, updateProfile, refreshExport }
       </div>
 
       <h3 className="section">Objectifs</h3>
+      <div className="ai-card">
+        <div className="row">
+          <div className="ai-icon"><IconSpark /></div>
+          <div className="stack">
+            <b>Fixer mes objectifs avec l'IA</b>
+            <span className="small">Quelques infos et ton but, l'IA calcule le reste.</span>
+          </div>
+        </div>
+        <button className="btn accent" onClick={onAiGoals}>Commencer</button>
+      </div>
       <div className="card goals">
         <div className="between">
           <label htmlFor="goal">Calories par jour</label>
@@ -129,7 +140,7 @@ export default function Settings({ user, profile, updateProfile, refreshExport }
           </div>
         ))}
         <p className="small muted">
-          Tes macros font environ {Math.round((Number(macroGoals.goalProtein) || 0) * 4 + (Number(macroGoals.goalCarbs) || 0) * 4 + (Number(macroGoals.goalFat) || 0) * 9).toLocaleString('fr-FR')} kcal
+          Tu peux toujours modifier les valeurs à la main. Tes macros font environ {Math.round((Number(macroGoals.goalProtein) || 0) * 4 + (Number(macroGoals.goalCarbs) || 0) * 4 + (Number(macroGoals.goalFat) || 0) * 9).toLocaleString('fr-FR')} kcal
           (4 kcal par gramme de protéines ou de glucides, 9 par gramme de lipides).
         </p>
       </div>
