@@ -3,6 +3,7 @@ import { suggestGoals } from '../gemini.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { fmt, goalsOf } from '../util.js';
 import { IconBack, IconMic, IconSpark } from '../icons.jsx';
+import GeminiKey from './GeminiKey.jsx';
 
 const SEXES = [{ key: 'male', label: 'Homme' }, { key: 'female', label: 'Femme' }];
 const ACTIVITIES = [
@@ -19,7 +20,7 @@ const MACROS = [
 ];
 
 // Objectifs calculés par l'IA : formulaire (taille, poids, but…) puis proposition à appliquer.
-export default function AiGoals({ profile, updateProfile, onClose }) {
+export default function AiGoals({ profile, updateProfile, onClose, onApplied = onClose, title = "Mes objectifs avec l'IA", applyPatch = {} }) {
   const saved = profile.body || {};
   const [body, setBody] = useState({
     weight: saved.weight ?? '', height: saved.height ?? '', age: saved.age ?? '',
@@ -70,8 +71,11 @@ export default function AiGoals({ profile, updateProfile, onClose }) {
   const apply = async () => {
     setBusy(true);
     try {
-      await updateProfile({ goalKcal: result.kcal, goalProtein: result.protein, goalCarbs: result.carbs, goalFat: result.fat });
-      onClose();
+      await updateProfile({
+        goalKcal: result.kcal, goalProtein: result.protein, goalCarbs: result.carbs, goalFat: result.fat,
+        goalsSource: 'ai', goalsUpdatedAt: new Date().toISOString(), goalsSummary: result.summary || '', ...applyPatch
+      });
+      onApplied();
     } catch (e) {
       setError(e.message); setBusy(false);
     }
@@ -125,10 +129,16 @@ export default function AiGoals({ profile, updateProfile, onClose }) {
     <div className="page with-footer">
       <header className="bar-head">
         <button className="icon-btn" aria-label="Retour" onClick={onClose}><IconBack /></button>
-        <h1>Mes objectifs avec l'IA</h1>
+        <h1>{title}</h1>
       </header>
       <p className="small" style={{ margin: 0, color: 'var(--ink2)' }}>Ces infos servent seulement à calculer tes besoins. Elles restent sur ton compte.</p>
-      {!profile.geminiKey && <p className="error">Ajoute d'abord ta clé Gemini dans Réglages.</p>}
+      {!profile.geminiKey && (
+        <div className="card stack">
+          <b className="row"><IconSpark />D'abord, connecte l'IA</b>
+          <p className="small">Foatch utilise Google Gemini avec ta propre clé gratuite. Elle sert aussi à analyser tes repas.</p>
+          <GeminiKey profile={profile} updateProfile={updateProfile} />
+        </div>
+      )}
 
       <div className="card body-grid">
         <NumField id="w" label="Poids" unit="kg" value={body.weight} onChange={set('weight')} mode="decimal" />
@@ -168,7 +178,7 @@ export default function AiGoals({ profile, updateProfile, onClose }) {
 
       <div className="footer">
         <button className="btn accent" onClick={compute} disabled={busy || missing || !profile.geminiKey}>
-          <IconSpark />{busy ? "L'IA calcule…" : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
+          <IconSpark />{busy ? "L'IA calcule…" : !profile.geminiKey ? "Ajoute ta clé Gemini plus haut" : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
         </button>
       </div>
     </div>
