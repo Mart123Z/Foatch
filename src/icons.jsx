@@ -11,4 +11,9 @@ export const IconMic = () => (<svg {...base} width={20} height={20}><rect x="9" 
 export const IconSpark = () => (<svg {...base} width={20} height={20}><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>);
 export const IconHeart = () => (<svg {...base} width={20} height={20} stroke="#C0392B"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>);
 export const IconX = () => (<svg {...base} width={16} height={16}><path d="M18 6L6 18M6 6l12 12" /></svg>);
-export const IconLogo = () => (<svg {...base} width={34} height={34} strokeWidth={2.2}><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg>);
+export const IconLogo = () => (
+  <svg width={40} height={40} viewBox="195 195 634 634" fill="none" stroke="currentColor" strokeWidth={70} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M418.05 708.28A242 242 0 1 1 643.61 643.61L793.51 793.51" />
+    <path d="M230.49 472.49H490.49" />
+  </svg>
+);
