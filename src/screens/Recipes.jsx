@@ -13,8 +13,11 @@ const SORTS = [
   { key: 'time', label: 'Rapide', fn: (a, b) => a.time - b.time },
   { key: 'level', label: 'Facile', fn: (a, b) => a.level - b.level || a.time - b.time },
   { key: 'kcal', label: 'Calories', fn: (a, b) => a.kcal - b.kcal },
-  { key: 'protein', label: 'Protéines', fn: (a, b) => b.protein - a.protein }
+  { key: 'protein', label: 'Protéines', fn: (a, b) => b.protein - a.protein },
+  { key: 'cost', label: 'Prix', fn: (a, b) => (a.cost ?? 99) - (b.cost ?? 99) }
 ];
+// Coût estimé d'une portion, ex. « 2,40 € ».
+const euros = (v) => `${(Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const AI_FILTERS = ['Rapide (20 min max)', 'Végétarien', 'Riche en protéines', 'Sans cuisson', 'Léger'];
 const SAVED = 'Gardées';
 
@@ -189,7 +192,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
             Tient dans mes {fmt(left)} kcal
           </label>
         </div>
-        <div className="seg-light" style={{ gridTemplateColumns: `repeat(${SORTS.length}, minmax(0, 1fr))` }}>
+        <div className="seg-light small-seg" style={{ gridTemplateColumns: `repeat(${SORTS.length}, minmax(0, 1fr))` }}>
           {SORTS.map((s) => (
             <button key={s.key} className={sort === s.key ? 'on' : ''} aria-pressed={sort === s.key} onClick={() => pickSort(s.key)}>{s.label}</button>
           ))}
@@ -219,6 +222,7 @@ function RecipeRow({ r, left, saved, onOpen, onToggleSave }) {
             <span>{LEVELS[r.level]}</span>
             <span className={r.kcal > left ? 'over' : ''}>{fmt(r.kcal)} kcal</span>
             <span>P {fmt(r.protein)} g</span>
+            {r.cost > 0 && <span>≈ {euros(r.cost)}</span>}
           </span>
           {r.why && <span className="recipe-why">{r.why}</span>}
         </span>
@@ -275,6 +279,7 @@ function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte }) {
           <div className="chips">
             <span className="chip"><IconClock /> {r.time} min</span>
             <span className="chip">{LEVELS[r.level]}</span>
+            {r.cost > 0 && <span className="chip">≈ {euros(r.cost)} / portion</span>}
             {(r.tags || []).map((t) => <span key={t} className="chip">{t}</span>)}
           </div>
           {r.why && <p className="muted small">{r.why}</p>}
@@ -299,7 +304,8 @@ function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte }) {
         </div>
 
         <section className="card stack">
-          <h2>Ingrédients <span className="muted small">pour 1 portion</span></h2>
+          <h2>Ingrédients <span className="muted small">{r.makes ? `pour ${r.makes}` : 'pour 1 portion'}</span></h2>
+          {r.makes && <p className="muted small">Calories, macros et prix ci-dessus : pour 1 portion.</p>}
           <ul className="ing-list">{r.ingredients.map((i) => <li key={i}>{i}</li>)}</ul>
         </section>
 
