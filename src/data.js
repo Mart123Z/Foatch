@@ -1,6 +1,6 @@
 import {
   collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, getDocs,
-  query, where, orderBy, limit, onSnapshot, serverTimestamp, Timestamp
+  query, where, orderBy, limit, onSnapshot, serverTimestamp, Timestamp, deleteField
 } from 'firebase/firestore';
 import { db, projectId } from './firebase.js';
 import { EXTRA_NUTRIENTS } from './nutrients.js';
@@ -32,6 +32,14 @@ export async function loadProfile(uid) {
 
 export async function saveProfile(uid, patch) {
   await setDoc(userRef(uid), patch, { merge: true });
+}
+
+// Planning d'une semaine (profile.weekPlans[clé]) : la semaine est remplacée en entier ; drop = vieilles semaines à effacer.
+export async function saveWeekPlan(uid, key, plan, drop = []) {
+  await updateDoc(userRef(uid), {
+    [`weekPlans.${key}`]: plan,
+    ...Object.fromEntries(drop.map((k) => [`weekPlans.${k}`, deleteField()]))
+  });
 }
 
 export async function rotateExportToken(uid, oldToken) {

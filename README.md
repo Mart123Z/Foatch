@@ -55,6 +55,6 @@ npm run build
 
 | Chemin | Contenu | Accès |
 |---|---|---|
-| `users/{uid}` | clés IA (`aiKeys`), objectifs, jeton d'export | propriétaire |
+| `users/{uid}` | clés IA (`aiKeys`), objectifs, jeton d'export, planning des 8 dernières semaines et listes de courses (`weekPlans`) | propriétaire |
 | `users/{uid}/meals/{id}` | repas : nom, type, date, aliments, totaux, miniature | propriétaire |
 | `exports/{jeton}` | JSON des repas des 48 dernières heures pour le raccourci | lecture par lien secret, écriture propriétaire |

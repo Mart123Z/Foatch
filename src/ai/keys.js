@@ -23,7 +23,7 @@ export const newKeyId = () => `${Date.now().toString(36)}${Math.random().toStrin
 
 /* Lance la demande avec la première clé qui fonctionne. Si une clé échoue, on passe à la suivante
    et on prévient l'utilisateur de la bascule. */
-export async function askAi(profile, { prompt, images = [], schema, temperature }) {
+export async function askAi(profile, { prompt, images = [], schema, temperature, maxTokens }) {
   const keys = keysOf(profile);
   if (!keys.length) throw new Error('Ajoute une clé IA dans Réglages.');
   const usable = images.length ? keys.filter((k) => canSee(byId(k.p), k.model) !== false) : keys;
@@ -34,7 +34,7 @@ export async function askAi(profile, { prompt, images = [], schema, temperature 
   for (const k of usable) {
     const p = byId(k.p);
     try {
-      const out = await callJson({ provider: p, key: k.key, model: k.model, prompt, images, schema, temperature });
+      const out = await callJson({ provider: p, key: k.key, model: k.model, prompt, images, schema, temperature, maxTokens });
       if (failed.length) notify(`${failed.join(' · ')}. Réponse obtenue avec ${p.name}.`);
       return out;
     } catch (e) {

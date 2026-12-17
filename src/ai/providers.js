@@ -251,7 +251,7 @@ export function parseJson(text) {
 const GEMINI_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash'];
 
 /* Un appel : consigne + images (data URL JPEG) → objet JSON conforme au schéma (format Gemini). */
-export async function callJson({ provider: p, key, model, prompt, images = [], schema, temperature = 0.3, signal }) {
+export async function callJson({ provider: p, key, model, prompt, images = [], schema, temperature = 0.3, maxTokens = 4096, signal }) {
   const b64 = (img) => img.split(',')[1];
 
   if (p.kind === 'gemini') {
@@ -282,7 +282,7 @@ export async function callJson({ provider: p, key, model, prompt, images = [], s
     const r = await jfetch(`${p.base}/messages`, {
       method: 'POST', signal, headers: anthropicHeaders(key),
       body: JSON.stringify({
-        model, max_tokens: 4096, temperature, messages: [{ role: 'user', content }],
+        model, max_tokens: maxTokens, temperature, messages: [{ role: 'user', content }],
         tools: [{ name: 'reponse', description: 'Donne la réponse au format demandé.', input_schema: json }],
         tool_choice: { type: 'tool', name: 'reponse' }
       })
