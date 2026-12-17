@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
-import { DEFAULT_MODEL } from '../data.js';
 import { fmt, goalsOf } from '../util.js';
 import { IconBack, IconSpark } from '../icons.jsx';
-import GeminiKey from './GeminiKey.jsx';
+import AiKeys from './AiKeys.jsx';
+import { keysOf } from '../ai/keys.js';
 import GoalsEditor, { MACROS } from './GoalsEditor.jsx';
 import HealthShortcut from './HealthShortcut.jsx';
 
@@ -18,13 +18,10 @@ function goalsOrigin(profile) {
 
 export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals, onBack }) {
   const [editGoals, setEditGoals] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-  const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const goals = goalsOf(profile);
   const usedAi = profile.goalsSource === 'ai';
-  const hasKey = Boolean(profile.geminiKey);
+  const keyCount = keysOf(profile).length;
 
   const saveManual = async (patch) => {
     await updateProfile({ ...patch, goalsSource: 'manual', goalsUpdatedAt: new Date().toISOString() });
@@ -68,25 +65,13 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
       <div className="card stack">
         <div className="between">
           <div className="stack tight">
-            <b>Google Gemini</b>
-            <span className="small muted">Analyse tes repas et calcule tes objectifs</span>
+            <b>Clés IA</b>
+            <span className="small muted">Analysent tes repas, calculent tes objectifs et proposent des recettes</span>
           </div>
-          <span className={hasKey ? 'pill ok-pill' : 'pill warn-pill'}>{hasKey ? '✓ Connectée' : 'À configurer'}</span>
+          <span className={keyCount ? 'pill ok-pill' : 'pill warn-pill'}>{keyCount ? `✓ ${keyCount} clé${keyCount > 1 ? 's' : ''}` : 'À configurer'}</span>
         </div>
-        {!hasKey && <p className="small">Sans clé, Foatch ne peut pas analyser tes photos de repas ni calculer tes objectifs. La clé est gratuite.</p>}
-        {(!hasKey || showKey) && <GeminiKey profile={profile} updateProfile={updateProfile} intro={!hasKey} />}
-        {hasKey && (
-          <div className="row links-row">
-            {!showKey && <button className="link" onClick={() => setShowKey(true)}>Changer de clé</button>}
-            <button className="link" onClick={() => setShowAdvanced(!showAdvanced)}>{showAdvanced ? 'Masquer les options' : 'Options avancées'}</button>
-          </div>
-        )}
-        {hasKey && showAdvanced && (
-          <div className="row">
-            <input aria-label="Modèle Gemini" className="grow" value={model} onChange={(e) => setModel(e.target.value)} />
-            <button className="btn ghost small-btn" onClick={() => updateProfile({ model: model.trim() || DEFAULT_MODEL })}>OK</button>
-          </div>
-        )}
+        {!keyCount && <p className="small">Sans clé, Foatch ne peut pas analyser tes photos de repas ni calculer tes objectifs. Google Gemini est gratuit. Tu peux ajouter des clés de plusieurs services : si l'une n'a plus de crédit, la suivante prend le relais.</p>}
+        <AiKeys profile={profile} updateProfile={updateProfile} />
       </div>
 
       <h3 className="section">App Santé iPhone</h3>

@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Profil (clé Gemini, objectif, jeton d'export) et repas : seulement leur propriétaire.
+    // Profil (clés IA, objectifs, jeton d'export) et repas : seulement leur propriétaire.
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
 

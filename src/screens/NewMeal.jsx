@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeMeal } from '../gemini.js';
+import { analyzeMeal } from '../ai/tasks.js';
 import { resizeImage, thumbFromDataUrl } from '../images.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { getMeal, saveMeal, deleteMeal } from '../data.js';
@@ -70,7 +70,7 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
     stopRef.current?.();
     setError(''); setBusy(true); setAnalysis({ done: false });
     try {
-      const r = await analyzeMeal({ apiKey: profile.geminiKey, model: profile.model, mainImage, extraImages: extras, text });
+      const r = await analyzeMeal({ profile, mainImage, extraImages: extras, text });
       const thumb = mainImage ? await thumbFromDataUrl(mainImage) : '';
       const eatenAt = meal?.eatenAt || defaultDate(day);
       // L'écran d'attente termine son animation, puis affiche le résultat (voir showResult)

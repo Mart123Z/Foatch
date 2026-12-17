@@ -16,7 +16,7 @@ function randomToken() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Profil : clé Gemini, modèle, objectifs (calories et macros) et jeton d'export.
+// Profil : clés IA (aiKeys), objectifs (calories et macros) et jeton d'export.
 export async function loadProfile(uid) {
   const snap = await getDoc(userRef(uid));
   let data = snap.exists() ? snap.data() : {};

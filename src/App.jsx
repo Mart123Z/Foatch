@@ -10,6 +10,7 @@ import AiGoals from './screens/AiGoals.jsx';
 import Onboarding from './screens/Onboarding.jsx';
 import Recipes from './screens/Recipes.jsx';
 import { IconJournal, IconPlus, IconRecipes } from './icons.jsx';
+import { Toast } from './notify.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -73,6 +74,7 @@ export default function App() {
           <AiGoals profile={profile} updateProfile={updateProfile} onClose={() => go('settings')} />
         )}
       </main>
+      <Toast />
       {['journal', 'recipes'].includes(route.name) && (
         <nav className="tabbar">
           <button className={route.name === 'journal' ? 'tab active' : 'tab'} onClick={() => go('journal')}>

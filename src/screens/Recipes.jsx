@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { watchMealsBetween, saveMeal } from '../data.js';
-import { suggestRecipes } from '../gemini.js';
+import { suggestRecipes } from '../ai/tasks.js';
+import { hasAiKey } from '../ai/keys.js';
 import { EXTRA_NUTRIENTS } from '../nutrients.js';
 import { RECIPES, CATEGORIES, LEVELS } from '../recipes.js';
 import { isDrink } from '../drinks.js';
@@ -95,7 +96,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
       const line = (m) => ({ name: m.name || 'Repas', ...mealTotals(m) });
       const recent = [...new Set(meals.filter((m) => !isDrink(m) && m.eatenAt.toDate() < today).map((m) => m.name).filter(Boolean))].slice(-15);
       const r = await suggestRecipes({
-        apiKey: profile.geminiKey, model: profile.model, goals, eaten,
+        profile, goals, eaten,
         todayMeals: todayMeals.filter((m) => !isDrink(m) || mealTotals(m).kcal >= 1).map(line), recentMeals: recent, body: profile.body || {}, request, filters
       });
       setAi(r);
@@ -112,7 +113,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
     );
   }
 
-  const hasKey = Boolean(profile.geminiKey);
+  const hasKey = hasAiKey(profile);
 
   return (
     <div className="page">
@@ -149,7 +150,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
           </>
         ) : (
           <>
-            <p className="small">Ajoute ta clé Gemini gratuite pour que l'IA te propose des plats selon ce que tu as déjà mangé.</p>
+            <p className="small">Ajoute une clé IA (Gemini est gratuite) pour que l'IA te propose des plats selon ce que tu as déjà mangé.</p>
             <button className="btn accent" onClick={onOpenSettings}>Ajouter ma clé</button>
           </>
         )}

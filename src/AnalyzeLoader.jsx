@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // Écran d'attente pendant l'analyse : une assiette qui se remplit.
-// Gemini ne donne pas sa progression : elle est estimée (rapide puis lente vers 91 %)
+// L'IA ne donne pas sa progression : elle est estimée (rapide puis lente vers 91 %)
 // et ne passe à 100 % qu'à l'arrivée de la vraie réponse (done = true).
 
 const STAGES = [
