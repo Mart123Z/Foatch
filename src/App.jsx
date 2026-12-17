@@ -54,6 +54,7 @@ export default function App() {
       <main className="content">
         {route.name === 'journal' && (
           <Journal user={user} profile={profile} day={day} setDay={setDay}
+            updateProfile={updateProfile} refreshExport={refreshExport}
             onOpenMeal={(id) => go('meal', { mealId: id })} />
         )}
         {(route.name === 'new' || route.name === 'meal') && (

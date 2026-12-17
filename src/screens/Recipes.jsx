@@ -3,6 +3,7 @@ import { watchMealsBetween, saveMeal } from '../data.js';
 import { suggestRecipes } from '../gemini.js';
 import { EXTRA_NUTRIENTS } from '../nutrients.js';
 import { RECIPES, CATEGORIES, LEVELS } from '../recipes.js';
+import { isDrink } from '../drinks.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { fmt, goalsOf, mealTotals, mealTypeFor } from '../util.js';
 import { IconBack, IconBookmark, IconClock, IconMic, IconSearch, IconSpark } from '../icons.jsx';
@@ -92,10 +93,10 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
     setBusy(true); setError('');
     try {
       const line = (m) => ({ name: m.name || 'Repas', ...mealTotals(m) });
-      const recent = [...new Set(meals.filter((m) => m.eatenAt.toDate() < today).map((m) => m.name).filter(Boolean))].slice(-15);
+      const recent = [...new Set(meals.filter((m) => !isDrink(m) && m.eatenAt.toDate() < today).map((m) => m.name).filter(Boolean))].slice(-15);
       const r = await suggestRecipes({
         apiKey: profile.geminiKey, model: profile.model, goals, eaten,
-        todayMeals: todayMeals.map(line), recentMeals: recent, body: profile.body || {}, request, filters
+        todayMeals: todayMeals.filter((m) => !isDrink(m) || mealTotals(m).kcal >= 1).map(line), recentMeals: recent, body: profile.body || {}, request, filters
       });
       setAi(r);
     } catch (e) {

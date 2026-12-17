@@ -89,6 +89,14 @@ export async function saveMeal(uid, meal) {
   else await addDoc(mealsCol(uid), { ...payload, createdAt: serverTimestamp() });
 }
 
+// Ajout d'une boisson (enregistrée avec les repas, kind: 'drink') ; renvoie son id pour pouvoir l'annuler.
+export async function addDrink(uid, entry) {
+  const ref = await addDoc(mealsCol(uid), {
+    ...entry, eatenAt: Timestamp.fromDate(entry.eatenAt), createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
 export async function deleteMeal(uid, id) {
   await deleteDoc(doc(db, 'users', uid, 'meals', id));
 }

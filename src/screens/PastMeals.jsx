@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listRecentMeals } from '../data.js';
+import { isDrink } from '../drinks.js';
 import { fmt, mealTotals } from '../util.js';
 import { IconBack, IconNext } from '../icons.jsx';
 
@@ -12,6 +13,7 @@ const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 export function groupPastMeals(meals) {
   const byName = new Map();
   for (const m of meals) {
+    if (isDrink(m)) continue; // les boissons se rajoutent depuis la carte Hydratation
     const key = norm(m.name) || m.id;
     const g = byName.get(key);
     if (g) g.count += 1;

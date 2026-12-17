@@ -330,6 +330,68 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 @media (prefers-color-scheme: dark) { .health-ico { background: #3A1E1B; color: #F06A5E; } }
 .tuto-video { width: 100%; max-width: 260px; aspect-ratio: 9 / 16; margin-top: 8px; border-radius: 16px; background: var(--green); object-fit: cover; align-self: center; }
 
+/* Hydratation : eau, boissons et caféine */
+:root { --c-water: #2F8FD0; --c-water-soft: rgba(47, 143, 208, 0.14); --c-caf: #A0643A; }
+@media (prefers-color-scheme: dark) { :root { --c-water: #6CB8EE; --c-water-soft: rgba(108, 184, 238, 0.16); --c-caf: #D9A27A; } }
+.hydra { display: flex; flex-direction: column; gap: 10px; }
+.hydra-amount { font: 700 26px/1.1 'Space Grotesk', sans-serif; }
+.hydra-amount small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.water-btn { background: var(--c-water-soft); color: var(--c-water); gap: 4px; flex: none; }
+.water-btn small { font-weight: 500; font-size: 12px; opacity: 0.85; }
+.glasses { display: flex; gap: 4px; flex-wrap: wrap; }
+.glass { width: 22px; height: 30px; flex: none; }
+.glass-line { fill: none; stroke: var(--c-water); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.55; }
+.glass-water { fill: var(--c-water); transition: y 0.3s, height 0.3s; }
+.hydra .bar { background: var(--line2); }
+.hydra .bar.water > div { background: var(--c-water); }
+.hydra .bar.caf > div { background: var(--c-caf); }
+.hydra .bar.caf.over > div { background: var(--danger); }
+.caf-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--ink2); margin-top: 4px; }
+.caf-line b { font-size: 15px; color: var(--ink); } .caf-line b small { font-weight: 500; color: var(--muted); }
+.caf-line b.over { color: var(--danger); }
+.warn-text { margin: 0; color: var(--danger); }
+.drink-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line2); }
+.drink-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); }
+.drink-list .grow { display: flex; flex-direction: column; gap: 1px; }
+.drink-list b { font-size: 14px; }
+.drink-emoji { width: 34px; height: 34px; border-radius: 10px; background: var(--field); display: grid; place-items: center; font-size: 18px; flex: none; }
+.drink-list .icon-btn { color: var(--muted); width: 36px; height: 36px; }
+
+/* Feuille d'ajout d'une boisson */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(8, 20, 15, 0.5); display: flex; align-items: flex-end; justify-content: center; animation: install-fade .2s ease-out; }
+.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 26px 26px 0 0; padding: 14px 18px calc(18px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px; animation: install-up .28s cubic-bezier(.2,.8,.2,1); }
+.sheet .between .icon-btn { margin-right: -10px; }
+@media (min-width: 600px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 26px; } }
+@media (prefers-reduced-motion: reduce) { .sheet-backdrop, .sheet { animation: none; } }
+.drink-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.drink-tile { background: var(--card); border: 1.5px solid transparent; border-radius: 14px; padding: 8px 3px; min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--ink2); text-align: center; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.drink-tile span { font-size: 22px; line-height: 1; }
+.drink-tile.on { border-color: var(--green); background: var(--c-water-soft); color: var(--ink); }
+.drink-tile.new { border: 1.5px dashed var(--dash); background: transparent; color: var(--brand-ink); }
+.drink-tile.new.on { border-style: solid; border-color: var(--green); }
+.drink-detail { background: var(--card); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.chip.size { border: 1.5px solid var(--line); background: var(--card); padding: 8px 12px; }
+.chip.size small { color: var(--muted); }
+.chip.size.on { border-color: var(--green); background: var(--green); color: #fff; }
+.chip.size.on small { color: var(--green-soft); }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper > button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); font-size: 22px; font-weight: 600; color: var(--brand-ink); flex: none; }
+.stepper label { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; }
+.stepper input { width: 84px; text-align: center; font-weight: 700; }
+.stepper label span { color: var(--muted); font-size: 14px; }
+.preview { margin: 0; font-size: 14px; color: var(--ink2); font-weight: 600; }
+.field-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink2); }
+.field-row .stepper { flex: none; }
+.field-row .stepper label { flex: none; }
+.field-row .stepper input { width: 72px; }
+.field-row input[type="time"] { width: 140px; }
+
+/* Message temporaire avec « Annuler » */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-bottom)); z-index: 30; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 4px 6px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 14px; box-shadow: 0 6px 20px var(--shadow); max-width: calc(100% - 32px); animation: install-up .25s ease-out; }
+.toast .link { color: var(--accent); padding: 10px; }
+.sheet-foot { position: sticky; bottom: calc(-18px - var(--safe-bottom)); margin: 0 -18px calc(-18px - var(--safe-bottom)); padding: 10px 18px calc(18px + var(--safe-bottom)); background: linear-gradient(to top, var(--bg) 80%, transparent); display: flex; flex-direction: column; z-index: 1; order: 99; }
+.sheet > .link.center { margin: -6px 0; }
+
 /* Recettes */
 .recipe-ai { gap: 12px; }
 .recipe-ai .ai-input { display: flex; gap: 8px; align-items: flex-end; background: rgba(0, 0, 0, 0.18); border-radius: 14px; padding: 10px; }

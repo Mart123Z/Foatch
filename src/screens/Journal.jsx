@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
-import { watchMealsOfDay } from '../data.js';
+import { useEffect, useRef, useState } from 'react';
+import { watchMealsOfDay, addDrink, deleteMeal } from '../data.js';
+import { DRINKS, drinkPrefs, drinkValues, drinkEntry, isDrink } from '../drinks.js';
+import { HydrationCard, DrinkSheet } from './Drinks.jsx';
 import { fmt, timeLabel, dayLabel, isToday, goalsOf, mealTotals } from '../util.js';
 import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
 import TrendChart from './TrendChart.jsx';
 
-export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
+export default function Journal({ user, profile, day, setDay, onOpenMeal, updateProfile, refreshExport }) {
   const [meals, setMeals] = useState(null);
+  const [sheet, setSheet] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
   const [showChart, setShowChart] = useState(() => localStorage.getItem('foatch.chartOpen') === '1');
   const toggleChart = () => setShowChart((v) => { localStorage.setItem('foatch.chartOpen', v ? '0' : '1'); return !v; });
 
@@ -13,6 +18,40 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
     setMeals(null);
     return watchMealsOfDay(user.uid, day, setMeals);
   }, [user.uid, day]);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const prefs = drinkPrefs(profile);
+  const customDrinks = profile.drinks?.custom || [];
+  const foods = (meals || []).filter((m) => !isDrink(m));
+  const drinks = (meals || []).filter(isDrink);
+
+  const showToast = (text, undo) => {
+    clearTimeout(toastTimer.current);
+    setToast({ text, undo });
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
+  };
+  const saveDrinkPrefs = (patch) => updateProfile({ drinks: { ...(profile.drinks || {}), ...patch } });
+  const add = async (entry) => {
+    const id = await addDrink(user.uid, entry);
+    refreshExport();
+    showToast(`${entry.name} ajouté`, async () => { await deleteMeal(user.uid, id); refreshExport(); });
+  };
+  const quickGlass = () => {
+    const water = DRINKS[0];
+    const at = new Date(day);
+    const n = new Date();
+    if (new Date().toDateString() === day.toDateString()) at.setHours(n.getHours(), n.getMinutes(), 0, 0);
+    else at.setHours(12, 0, 0, 0);
+    add(drinkEntry({ name: "Verre d'eau", emoji: water.emoji, drinkId: water.id, ml: prefs.glassMl, values: drinkValues(water, prefs.glassMl), eatenAt: at }))
+      .catch(() => showToast("Le verre n'a pas pu être ajouté"));
+  };
+  const remove = async (d) => {
+    const { id, ...data } = d;
+    await deleteMeal(user.uid, id);
+    refreshExport();
+    showToast(`${d.name} supprimé`, async () => { await addDrink(user.uid, { ...data, eatenAt: data.eatenAt.toDate() }); refreshExport(); });
+  };
 
   const totals = (meals || []).reduce(
     (t, m) => {
@@ -73,11 +112,16 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
         <span>{profile.lastExport ? `Export Santé mis à jour à ${timeLabel(new Date(profile.lastExport))}` : 'Export Santé prêt pour le raccourci'}</span>
       </div>
 
+      {meals && (
+        <HydrationCard entries={meals} drinks={drinks} prefs={prefs}
+          onQuickGlass={quickGlass} onOpen={() => setSheet(true)} onDelete={(d) => remove(d).catch(() => showToast('Suppression impossible'))} />
+      )}
+
       <h2>Repas du jour</h2>
       {meals === null && <p className="muted">Chargement…</p>}
-      {meals && meals.length === 0 && <p className="muted">Aucun repas. Appuie sur + pour en ajouter un.</p>}
+      {meals && foods.length === 0 && <p className="muted">Aucun repas. Appuie sur + pour en ajouter un.</p>}
       <div className="meal-list">
-        {(meals || []).map((m) => (
+        {foods.map((m) => (
           <button key={m.id} className="meal-row" onClick={() => onOpenMeal(m.id)}>
             {m.thumb ? <img src={m.thumb} alt="" /> : <div className="thumb-empty" />}
             <div className="meal-text">
@@ -88,6 +132,19 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal }) {
           </button>
         ))}
       </div>
+
+      {sheet && (
+        <DrinkSheet day={day} prefs={prefs} custom={customDrinks} onAdd={add} onClose={() => setSheet(false)}
+          onSavePrefs={saveDrinkPrefs} onSaveCustom={(list) => saveDrinkPrefs({ custom: list })} />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button className="link" onClick={() => { const u = toast.undo; setToast(null); u().catch(() => {}); }}>Annuler</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
