@@ -6,6 +6,7 @@ import { getMeal, saveMeal, deleteMeal } from '../data.js';
 import { EXTRA_NUTRIENTS } from '../nutrients.js';
 import { mealTypeFor, MEAL_TYPES, sumItems, fmt, toLocalInput, isToday } from '../util.js';
 import AnalyzeLoader from '../AnalyzeLoader.jsx';
+import { usePastMeals, PastMealsShortcut, PastMealsPicker, PortionPicker, scaledCopy, isSnack } from './PastMeals.jsx';
 import { IconBack, IconCamera, IconImage, IconMic, IconPlus, IconSpark, IconX } from '../icons.jsx';
 
 function defaultDate(day) {
@@ -24,6 +25,9 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
   const [listening, setListening] = useState(false);
   const [analysis, setAnalysis] = useState(null); // null, { done: false } ou { done: true, result }
   const stopRef = useRef(null);
+  const past = usePastMeals(mealId ? null : user.uid);
+  const [pickerKind, setPickerKind] = useState('all');
+  const [reuse, setReuse] = useState(null); // { src, portion } quand on reprend un ancien repas
 
   useEffect(() => {
     if (!mealId) return;
@@ -76,6 +80,32 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
     }
   };
 
+  // Reprend un ancien repas tel quel : pas d'appel à l'IA, on passe directement à la vérification.
+  const pickPast = (src) => {
+    stopRef.current?.();
+    const eatenAt = defaultDate(day);
+    setReuse({ src, portion: 1 });
+    setText(src.description || '');
+    setMeal({
+      name: src.name || 'Repas',
+      mealType: isSnack(src) ? 'Collation' : mealTypeFor(eatenAt),
+      eatenAt,
+      thumb: src.thumb || '',
+      confidence: src.confidence || '',
+      notes: src.notes || '',
+      ...scaledCopy(src, 1)
+    });
+    setError(''); setStep('review');
+  };
+  const setPortion = (portion) => {
+    setReuse((r) => ({ ...r, portion }));
+    setMeal((m) => ({ ...m, ...scaledCopy(reuse.src, portion) }));
+  };
+  const leaveReview = () => {
+    if (reuse) { setReuse(null); setMeal(null); setText(''); }
+    setStep('capture');
+  };
+
   const showResult = () => {
     setMeal(analysis.result); setStep('review'); setAnalysis(null); setBusy(false);
   };
@@ -115,12 +145,17 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
   if (step === 'review' && meal) {
     return (
       <Review meal={meal} setMeal={setMeal} busy={busy} error={error} isEdit={Boolean(mealId)}
-        onBack={mealId ? onCancel : () => setStep('capture')}
-        onRetry={() => setStep('capture')} onSave={save} onDelete={remove} />
+        reuse={reuse} setPortion={setPortion}
+        onBack={mealId ? onCancel : leaveReview}
+        onRetry={leaveReview} onSave={save} onDelete={remove} />
     );
   }
 
   if (analysis) return <AnalyzeLoader done={analysis.done} onFinished={showResult} />;
+
+  if (step === 'history') {
+    return <PastMealsPicker past={past} initialKind={pickerKind} onPick={pickPast} onBack={() => setStep('capture')} />;
+  }
 
   return (
     <div className="page with-footer">
@@ -128,6 +163,9 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
         <button className="icon-btn" aria-label="Retour" onClick={onCancel}><IconBack /></button>
         <h1>Nouveau repas</h1>
       </header>
+
+      <PastMealsShortcut past={past} defaultKind={mealTypeFor(defaultDate(day)) === 'Collation' ? 'snack' : 'meal'}
+        onPick={pickPast} onSeeAll={(k) => { setPickerKind(k); setStep('history'); }} />
 
       <section className="block">
         <span className="label">Photo du plat</span>
@@ -190,7 +228,7 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
   );
 }
 
-function Review({ meal, setMeal, busy, error, isEdit, onBack, onRetry, onSave, onDelete }) {
+function Review({ meal, setMeal, busy, error, isEdit, reuse, setPortion, onBack, onRetry, onSave, onDelete }) {
   const [open, setOpen] = useState(null);
   const s = sumItems(meal.items);
   const set = (patch) => setMeal((m) => ({ ...m, ...patch }));
@@ -203,7 +241,7 @@ function Review({ meal, setMeal, busy, error, isEdit, onBack, onRetry, onSave, o
     <div className="page with-footer">
       <header className="bar-head">
         <button className="icon-btn" aria-label="Retour" onClick={onBack}><IconBack /></button>
-        <h1>{isEdit ? 'Modifier le repas' : 'Analyse du repas'}</h1>
+        <h1>{isEdit ? 'Modifier le repas' : reuse ? 'Repas repris' : 'Analyse du repas'}</h1>
       </header>
 
       <div className="meal-head">
@@ -219,6 +257,8 @@ function Review({ meal, setMeal, busy, error, isEdit, onBack, onRetry, onSave, o
           </div>
         </div>
       </div>
+
+      {reuse && <PortionPicker portion={reuse.portion} setPortion={setPortion} />}
 
       <section className="totals">
         <div><b>{fmt(s.kcal)}</b><span>kcal</span></div>
@@ -284,7 +324,7 @@ function Review({ meal, setMeal, busy, error, isEdit, onBack, onRetry, onSave, o
       {error && <p className="error">{error}</p>}
 
       <div className="footer row">
-        {!isEdit && <button className="btn ghost grow1" onClick={onRetry} disabled={busy}>Relancer</button>}
+        {!isEdit && <button className="btn ghost grow1" onClick={onRetry} disabled={busy}>{reuse ? 'Changer' : 'Relancer'}</button>}
         <button className="btn accent grow2" onClick={onSave} disabled={busy}>{busy ? '…' : 'Enregistrer'}</button>
       </div>
     </div>
