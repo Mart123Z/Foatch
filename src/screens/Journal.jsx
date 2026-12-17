@@ -5,8 +5,9 @@ import { HydrationCard, DrinkSheet } from './Drinks.jsx';
 import { fmt, timeLabel, dayLabel, isToday, goalsOf, mealTotals } from '../util.js';
 import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
 import TrendChart from './TrendChart.jsx';
+import PendingMeal from '../PendingMeal.jsx';
 
-export default function Journal({ user, profile, day, setDay, onOpenMeal, onOpenSettings, updateProfile, refreshExport }) {
+export default function Journal({ user, profile, day, setDay, pending, onOpenPending, onDismissPending, onOpenMeal, onOpenSettings, updateProfile, refreshExport }) {
   const [meals, setMeals] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState(null);
@@ -118,8 +119,9 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal, onOpen
       )}
 
       <h2>Repas du jour</h2>
+      {pending && <PendingMeal pending={pending} onOpen={onOpenPending} onDismiss={onDismissPending} />}
       {meals === null && <p className="muted">Chargement…</p>}
-      {meals && foods.length === 0 && <p className="muted">Aucun repas. Appuie sur + pour en ajouter un.</p>}
+      {meals && foods.length === 0 && !pending && <p className="muted">Aucun repas. Appuie sur + pour en ajouter un.</p>}
       <div className="meal-list">
         {foods.map((m) => (
           <button key={m.id} className="meal-row" onClick={() => onOpenMeal(m.id)}>

@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { estimate, stageAt } from './progress.js';
 
 // Écran d'attente pendant l'analyse : une assiette qui se remplit.
-// L'IA ne donne pas sa progression : elle est estimée (rapide puis lente vers 91 %)
+// La progression est estimée (voir progress.js)
 // et ne passe à 100 % qu'à l'arrivée de la vraie réponse (done = true).
-
-const STAGES = [
-  [0, 'Lecture des photos'],
-  [18, 'Identification des aliments'],
-  [42, 'Estimation des portions'],
-  [66, 'Calcul des nutriments'],
-  [86, 'Dernières vérifications']
-];
 
 const FOOD = {
   tomato: <><circle r="13" fill="#E0483C" /><path d="M0-12l3 4 5-1-3 4 2 4-4-2-3 3-1-4-5-1 4-2z" fill="#3F8F4E" /></>,
@@ -30,7 +23,6 @@ const ITEMS = [
 
 const R = 96;
 const C = 2 * Math.PI * R;
-const TAU = 4.5; // secondes : ~70 % au bout de 6 s, ~90 % au bout de 20 s
 
 export default function AnalyzeLoader({ done, onFinished }) {
   const [p, setP] = useState(0);
@@ -44,7 +36,7 @@ export default function AnalyzeLoader({ done, onFinished }) {
     const t0 = performance.now();
     if (!done) {
       const tick = (now) => {
-        const v = 91 * (1 - Math.exp(-(now - t0) / 1000 / TAU));
+        const v = estimate((now - t0) / 1000);
         pRef.current = Math.max(pRef.current, v);
         setP(pRef.current);
         raf = requestAnimationFrame(tick);
@@ -65,7 +57,7 @@ export default function AnalyzeLoader({ done, onFinished }) {
   }, [done]);
 
   const finished = done && p >= 100;
-  const stage = STAGES.reduce((s, [v, l]) => (p >= v ? l : s), STAGES[0][1]);
+  const stage = stageAt(p);
 
   return (
     <div className={finished ? 'loader done' : 'loader'} role="status" aria-live="polite">

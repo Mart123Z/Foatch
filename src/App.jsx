@@ -13,7 +13,9 @@ import Week from './screens/Week.jsx';
 import Shopping from './screens/Shopping.jsx';
 import { mondayOf, weekKey } from './plan.js';
 import { IconCalendar, IconCart, IconJournal, IconPlus, IconRecipes } from './icons.jsx';
-import { Toast } from './notify.jsx';
+import { Toast, notify } from './notify.jsx';
+import { analyzeMeal } from './ai/tasks.js';
+import { thumbFromDataUrl } from './images.js';
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -21,8 +23,13 @@ export default function App() {
   const [route, setRoute] = useState({ name: 'journal' });
   const [day, setDay] = useState(new Date());
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
+  // Analyse en cours d'un nouveau repas : elle tourne ici pour que l'on puisse revenir au journal
+  // (et changer d'onglet) pendant qu'elle avance. { id, inputs, started, status, result?, error? }
+  const [pending, setPending] = useState(null);
   const profileRef = useRef(profile);
   profileRef.current = profile;
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -46,6 +53,25 @@ export default function App() {
       .catch((e) => console.warn('Export JSON', e));
 
   const go = (name, extra = {}) => setRoute({ name, ...extra });
+
+  const startAnalysis = (inputs) => {
+    const id = Date.now();
+    setPending({ id, inputs, started: Date.now(), status: 'running' });
+    go('journal');
+    const { mainImage, extras, text, eatenAt, mealType } = inputs;
+    (async () => {
+      try {
+        const r = await analyzeMeal({ profile: profileRef.current, mainImage, extraImages: extras, text });
+        const thumb = mainImage ? await thumbFromDataUrl(mainImage) : '';
+        const result = { ...r, thumb, eatenAt, mealType, photoCount: (mainImage ? 1 : 0) + extras.length };
+        setPending((p) => (p?.id === id ? { ...p, status: 'done', result } : p));
+        if (routeRef.current.name !== 'journal') notify('Ton repas est analysé : ouvre le journal pour le vérifier');
+      } catch (e) {
+        setPending((p) => (p?.id === id ? { ...p, status: 'error', error: e.message } : p));
+      }
+    })();
+  };
+  const openPending = () => { const draft = pending; setPending(null); go('new', { draft }); };
 
   /* Planning d'une semaine : `next` est le nouveau planning, ou une fonction (dernier planning connu → nouveau),
      pour ne pas écraser une modification faite pendant une demande à l'IA. Mis à jour tout de suite à l'écran,
@@ -79,10 +105,12 @@ export default function App() {
         {route.name === 'journal' && (
           <Journal user={user} profile={profile} day={day} setDay={setDay}
             updateProfile={updateProfile} refreshExport={refreshExport}
+            pending={pending} onOpenPending={openPending} onDismissPending={() => setPending(null)}
             onOpenMeal={(id) => go('meal', { mealId: id })} onOpenSettings={() => go('settings')} />
         )}
         {(route.name === 'new' || route.name === 'meal') && (
-          <NewMeal user={user} profile={profile} mealId={route.mealId} day={day}
+          <NewMeal key={route.draft?.id || route.mealId || 'new'} user={user} profile={profile} mealId={route.mealId} day={day}
+            draft={route.draft} analysisRunning={pending?.status === 'running'} onStartAnalysis={startAnalysis}
             onDone={() => { refreshExport(); go('journal'); }} onCancel={() => go('journal')} />
         )}
         {route.name === 'recipes' && (
