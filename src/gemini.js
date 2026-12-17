@@ -165,3 +165,70 @@ function normalize(r) {
     notes: r.notes || ''
   };
 }
+
+const RECIPE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    advice: { type: 'STRING', description: 'Une ou deux phrases qui résument ce qu\'il reste à manger aujourd\'hui et la logique des choix, en tutoyant' },
+    recipes: {
+      type: 'ARRAY',
+      description: '3 propositions différentes',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING', description: 'Nom court du plat en français' },
+          emoji: { type: 'STRING', description: 'Un seul emoji qui représente le plat' },
+          cat: { type: 'STRING', enum: ['Petit-déjeuner', 'Plat', 'Encas', 'Dessert'] },
+          time: { type: 'NUMBER', description: 'Temps total en minutes' },
+          level: { type: 'NUMBER', description: '1 très facile, 2 facile, 3 plus technique' },
+          kcal: num, protein: num, carbs: num, fat: num,
+          ingredients: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Ingrédients pour une portion, avec quantités en grammes ou unités' },
+          steps: { type: 'ARRAY', items: { type: 'STRING' }, description: '2 à 5 étapes courtes' },
+          why: { type: 'STRING', description: 'Une phrase : pourquoi ce plat convient maintenant' }
+        },
+        required: ['name', 'emoji', 'cat', 'time', 'level', 'kcal', 'protein', 'carbs', 'fat', 'ingredients', 'steps', 'why']
+      }
+    }
+  },
+  required: ['advice', 'recipes']
+};
+
+// Propose 3 plats adaptés à ce qui reste à manger aujourd'hui, au profil et aux envies de la personne.
+export async function suggestRecipes({ apiKey, model, goals, eaten, todayMeals = [], recentMeals = [], body = {}, request = '', filters = [], now = new Date() }) {
+  if (!apiKey) throw new Error('Ajoute ta clé Gemini dans Réglages.');
+  const left = Object.fromEntries(['kcal', 'protein', 'carbs', 'fat'].map((k) => [k, Math.round((goals[k] || 0) - (eaten[k] || 0))]));
+  const hour = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const line = (m) => `- ${m.name} (${Math.round(m.kcal)} kcal, P ${Math.round(m.protein)} g, G ${Math.round(m.carbs)} g, L ${Math.round(m.fat)} g)`;
+  const prompt = `Tu es un diététicien et cuisinier. Propose 3 plats à manger MAINTENANT à cette personne.
+Il est ${hour}.
+
+Objectifs du jour : ${goals.kcal} kcal, protéines ${goals.protein} g, glucides ${goals.carbs} g, lipides ${goals.fat} g.
+Déjà mangé aujourd'hui : ${Math.round(eaten.kcal)} kcal, P ${Math.round(eaten.protein)} g, G ${Math.round(eaten.carbs)} g, L ${Math.round(eaten.fat)} g.
+Reste pour la journée : ${left.kcal} kcal, P ${left.protein} g, G ${left.carbs} g, L ${left.fat} g.
+${todayMeals.length ? `Repas d'aujourd'hui :\n${todayMeals.map(line).join('\n')}` : "Aucun repas noté aujourd'hui."}
+${recentMeals.length ? `Repas des jours précédents (évite de les répéter) : ${recentMeals.join(', ')}.` : ''}
+${body.goalText ? `But de la personne : ${body.goalText}.` : ''}
+${filters.length ? `Contraintes : ${filters.join(', ')}.` : ''}
+${request.trim() ? `Ce que la personne demande (prioritaire, par ex. ingrédients qu'elle a, temps dispo, envie) : ${request.trim()}` : ''}
+
+Règles :
+- Choisis le type de repas selon l'heure et ce qui a déjà été mangé (pas un dîner complet à 16 h si elle demande un encas).
+- Les calories d'un plat ne doivent pas dépasser ce qui reste, sauf s'il reste moins de 150 kcal : propose alors des encas très légers. S'il reste beaucoup, un repas peut couvrir une bonne part du reste, mais pense aux repas encore à venir dans la journée.
+- Comble en priorité les macros qui manquent le plus (souvent les protéines).
+- Plats simples, avec des ingrédients de supermarché français. Valeurs nutritionnelles pour UNE portion, réalistes et cohérentes (P×4 + G×4 + L×9 ≈ kcal).
+- 3 propositions variées (par ex. une rapide, une plus gourmande, une plus légère).
+- Réponds en français, en tutoyant.`;
+  const r = await callGemini({ apiKey, model, parts: [{ text: prompt }], schema: RECIPE_SCHEMA, temperature: 0.7 });
+  const stamp = Date.now();
+  return {
+    advice: r.advice || '',
+    recipes: (r.recipes || []).slice(0, 3).map((x, i) => ({
+      id: `ai-${stamp}-${i}`,
+      name: x.name || 'Plat', emoji: x.emoji || '🍽️', cat: x.cat || 'Plat',
+      time: Math.round(n(x.time)) || 15, level: Math.min(3, Math.max(1, Math.round(n(x.level)) || 1)),
+      kcal: Math.round(n(x.kcal)), protein: Math.round(n(x.protein)), carbs: Math.round(n(x.carbs)), fat: Math.round(n(x.fat)),
+      ingredients: (x.ingredients || []).filter(Boolean), steps: (x.steps || []).filter(Boolean),
+      why: x.why || '', tags: [], ai: true
+    }))
+  };
+}
