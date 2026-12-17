@@ -41,7 +41,11 @@ Tu peux ajouter d'autres clés, de services différents : le service est reconnu
 et « Où trouver une clé ? » explique où créer chacune. Foatch utilise la première clé de la liste ;
 si elle échoue (plus de crédit, limite atteinte, clé refusée), il essaie les suivantes dans l'ordre
 et affiche un message qui dit laquelle a répondu. « En premier » change l’ordre.
-Pour une photo, les clés dont le modèle ne lit pas les images (Cerebras, DeepSeek…) sont sautées.
+Pour chaque clé, Foatch essaie jusqu'à 3 modèles du service (les limites gratuites de Gemini sont par modèle),
+attend au plus 75 s par essai et réessaie une fois quand le serveur est surchargé. Pour une photo, il ne prend
+que des modèles qui lisent les images. Une clé sans crédit ou à sa limite passe en fin de liste pendant un moment
+(elle reste essayée en dernier recours). « Tester toutes les clés avec une photo » dit, pour chaque clé, si elle
+répond et avec quel modèle.
 
 ## Développement
 
