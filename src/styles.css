@@ -454,3 +454,20 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .portion { display: flex; flex-direction: column; gap: 6px; }
 .avatar-btn { border: none; padding: 0; font: inherit; font-weight: 600; color: #fff; }
 .avatar-btn:active { transform: scale(0.95); }
+
+/* Clés IA (plusieurs services, avec relais) */
+.toast.notify { padding: 12px 16px; line-height: 1.35; }
+.kcard { border: 1px solid var(--line2); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.kcard.first { border-color: var(--ok); }
+.kcard .links-row { margin: -4px 0 -8px; flex-wrap: wrap; row-gap: 0; gap: 14px; }
+.kcard .link { font-size: 13px; }
+.kcard select { width: 100%; }
+.klogo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font: 800 13px Inter, sans-serif; flex: none; }
+.guide-p { border: 1px solid var(--line2); border-radius: 14px; padding: 10px 12px; }
+.guide-p summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.guide-p summary::-webkit-details-marker { display: none; }
+.guide-p[open] { display: flex; flex-direction: column; gap: 8px; }
+.guide-p[open] summary { margin-bottom: 4px; }
+.guide-p p { margin: 0; }
+.guide-p > .link { padding: 0; align-self: flex-start; }
+.key-box > .link { align-self: flex-start; padding: 2px 0; }

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { suggestGoals } from '../gemini.js';
+import { suggestGoals } from '../ai/tasks.js';
+import { hasAiKey } from '../ai/keys.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { fmt, goalsOf } from '../util.js';
 import { IconBack, IconMic, IconSpark } from '../icons.jsx';
-import GeminiKey from './GeminiKey.jsx';
+import AiKeys from './AiKeys.jsx';
 
 const SEXES = [{ key: 'male', label: 'Homme' }, { key: 'female', label: 'Femme' }];
 const ACTIVITIES = [
@@ -59,7 +60,7 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
     const clean = { ...body, weight: Number(body.weight), height: Number(body.height), age: Number(body.age) };
     try {
       updateProfile({ body: clean }).catch(() => {});
-      setResult(await suggestGoals({ apiKey: profile.geminiKey, model: profile.model, body: clean }));
+      setResult(await suggestGoals({ profile, body: clean }));
       window.scrollTo(0, 0);
     } catch (e) {
       setError(e.message);
@@ -125,6 +126,7 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
   }
 
   const act = ACTIVITIES.find((a) => a.key === body.activity);
+  const hasKey = hasAiKey(profile);
   return (
     <div className="page with-footer">
       <header className="bar-head">
@@ -132,11 +134,11 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
         <h1>{title}</h1>
       </header>
       <p className="small" style={{ margin: 0, color: 'var(--ink2)' }}>Ces infos servent seulement à calculer tes besoins. Elles restent sur ton compte.</p>
-      {!profile.geminiKey && (
+      {!hasKey && (
         <div className="card stack">
           <b className="row"><IconSpark />D'abord, connecte l'IA</b>
-          <p className="small">Foatch utilise Google Gemini avec ta propre clé gratuite. Elle sert aussi à analyser tes repas.</p>
-          <GeminiKey profile={profile} updateProfile={updateProfile} />
+          <p className="small">Foatch utilise ta propre clé IA (Google Gemini est gratuite). Elle sert aussi à analyser tes repas.</p>
+          <AiKeys profile={profile} updateProfile={updateProfile} compact />
         </div>
       )}
 
@@ -177,8 +179,8 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
       {error && <p className="error">{error}</p>}
 
       <div className="footer">
-        <button className="btn accent" onClick={compute} disabled={busy || missing || !profile.geminiKey}>
-          <IconSpark />{busy ? "L'IA calcule…" : !profile.geminiKey ? "Ajoute ta clé Gemini plus haut" : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
+        <button className="btn accent" onClick={compute} disabled={busy || missing || !hasKey}>
+          <IconSpark />{busy ? "L'IA calcule…" : !hasKey ? 'Ajoute une clé IA plus haut' : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
         </button>
       </div>
     </div>

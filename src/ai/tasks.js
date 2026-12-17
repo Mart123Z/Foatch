@@ -1,8 +1,8 @@
-import { DEFAULT_MODEL } from './data.js';
-import { EXTRA_NUTRIENTS } from './nutrients.js';
+import { EXTRA_NUTRIENTS } from '../nutrients.js';
+import { askAi } from './keys.js';
 
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
-const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
+// Demandes faites à l'IA (analyse de repas, objectifs, recettes). La clé utilisée et la bascule
+// d'une clé à l'autre sont gérées par askAi.
 
 const num = { type: 'NUMBER' };
 const SCHEMA = {
@@ -46,43 +46,12 @@ const PROMPT = `Tu es un nutritionniste. Analyse ce repas et estime ses apports 
 - source = "emballage" si la valeur vient d'une étiquette, "texte" si elle vient surtout du texte, sinon "photo".
 - Réponds en français.`;
 
-export async function analyzeMeal({ apiKey, model, mainImage, extraImages = [], text = '' }) {
-  if (!apiKey) throw new Error('Ajoute ta clé Gemini dans Réglages.');
-  const parts = [{ text: PROMPT }];
-  if (text.trim()) parts.push({ text: `Précisions de l'utilisateur : ${text.trim()}` });
-  for (const img of [mainImage, ...extraImages].filter(Boolean)) {
-    parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.split(',')[1] } });
-  }
-  if (parts.length === 1) throw new Error('Ajoute une photo ou une description du repas.');
-  const out = await callGemini({ apiKey, model, parts, schema: SCHEMA, temperature: 0.2 });
+export async function analyzeMeal({ profile, mainImage, extraImages = [], text = '' }) {
+  const images = [mainImage, ...extraImages].filter(Boolean);
+  if (!images.length && !text.trim()) throw new Error('Ajoute une photo ou une description du repas.');
+  const prompt = [PROMPT, text.trim() && `Précisions de l'utilisateur : ${text.trim()}`, !images.length && "Il n'y a pas de photo : base-toi uniquement sur le texte."].filter(Boolean).join('\n\n');
+  const out = await askAi(profile, { prompt, images, schema: SCHEMA, temperature: 0.2 });
   return normalize(out);
-}
-
-// Appel générique à Gemini avec réponse JSON imposée par un schéma.
-async function callGemini({ apiKey, model, parts, schema, temperature }) {
-  const body = {
-    contents: [{ role: 'user', parts }],
-    generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema }
-  };
-  const models = [model || DEFAULT_MODEL, ...FALLBACK_MODELS.filter((m) => m !== (model || DEFAULT_MODEL))];
-  let lastError;
-  for (const m of models) {
-    const res = await fetch(`${ENDPOINT}/${encodeURIComponent(m)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(body)
-    });
-    if (res.status === 404) { lastError = new Error(`Modèle ${m} introuvable.`); continue; }
-    if (!res.ok) throw new Error(await explainError(res));
-    const data = await res.json();
-    const out = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    try {
-      return JSON.parse(out);
-    } catch {
-      throw new Error("L'IA n'a pas renvoyé de résultat lisible. Réessaie.");
-    }
-  }
-  throw lastError;
 }
 
 const GOALS_SCHEMA = {
@@ -105,8 +74,7 @@ const ACTIVITY_LABELS = {
 };
 
 // Propose des objectifs quotidiens (calories et macros) à partir du profil et du but décrit.
-export async function suggestGoals({ apiKey, model, body }) {
-  if (!apiKey) throw new Error('Ajoute ta clé Gemini dans Réglages.');
+export async function suggestGoals({ profile, body }) {
   const prompt = `Tu es un diététicien du sport. Fixe des objectifs nutritionnels QUOTIDIENS pour cette personne.
 Profil :
 - Genre : ${body.sex === 'female' ? 'femme' : 'homme'}
@@ -124,7 +92,7 @@ Méthode :
 - Vérifie que protéines×4 + glucides×4 + lipides×9 ≈ calories. Arrondis les calories à 50 près et les grammes à 5 près.
 - Dans "reasons", explique en 3 phrases simples, en tutoyant, d'où viennent les chiffres, en citant ce que la personne a écrit.
 - Réponds en français.`;
-  const r = await callGemini({ apiKey, model, parts: [{ text: prompt }], schema: GOALS_SCHEMA, temperature: 0.3 });
+  const r = await askAi(profile, { prompt, schema: GOALS_SCHEMA, temperature: 0.3 });
   const round = (v, step) => Math.round(n(v) / step) * step;
   return {
     maintenance: round(r.maintenance_kcal, 50),
@@ -133,21 +101,6 @@ Méthode :
     reasons: (r.reasons || []).filter(Boolean).slice(0, 4),
     tip: r.tip || ''
   };
-}
-
-export async function testKey(apiKey) {
-  const res = await fetch(`${ENDPOINT}?pageSize=1`, { headers: { 'x-goog-api-key': apiKey } });
-  if (!res.ok) throw new Error(await explainError(res));
-  return true;
-}
-
-async function explainError(res) {
-  let msg = '';
-  try { msg = (await res.json())?.error?.message || ''; } catch { /* rien */ }
-  if (res.status === 400 && /API key/i.test(msg)) return 'Clé Gemini invalide. Vérifie-la dans Réglages.';
-  if (res.status === 403) return 'Clé Gemini refusée. Vérifie-la dans Réglages.';
-  if (res.status === 429) return "Limite gratuite de Gemini atteinte pour l'instant. Réessaie dans quelques minutes.";
-  return `Erreur Gemini (${res.status}) ${msg}`.trim();
 }
 
 const n = (v) => Math.max(0, Number(v) || 0);
@@ -194,8 +147,7 @@ const RECIPE_SCHEMA = {
 };
 
 // Propose 3 plats adaptés à ce qui reste à manger aujourd'hui, au profil et aux envies de la personne.
-export async function suggestRecipes({ apiKey, model, goals, eaten, todayMeals = [], recentMeals = [], body = {}, request = '', filters = [], now = new Date() }) {
-  if (!apiKey) throw new Error('Ajoute ta clé Gemini dans Réglages.');
+export async function suggestRecipes({ profile, goals, eaten, todayMeals = [], recentMeals = [], body = {}, request = '', filters = [], now = new Date() }) {
   const left = Object.fromEntries(['kcal', 'protein', 'carbs', 'fat'].map((k) => [k, Math.round((goals[k] || 0) - (eaten[k] || 0))]));
   const hour = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const line = (m) => `- ${m.name} (${Math.round(m.kcal)} kcal, P ${Math.round(m.protein)} g, G ${Math.round(m.carbs)} g, L ${Math.round(m.fat)} g)`;
@@ -218,7 +170,7 @@ Règles :
 - Plats simples, avec des ingrédients de supermarché français. Valeurs nutritionnelles pour UNE portion, réalistes et cohérentes (P×4 + G×4 + L×9 ≈ kcal).
 - 3 propositions variées (par ex. une rapide, une plus gourmande, une plus légère).
 - Réponds en français, en tutoyant.`;
-  const r = await callGemini({ apiKey, model, parts: [{ text: prompt }], schema: RECIPE_SCHEMA, temperature: 0.7 });
+  const r = await askAi(profile, { prompt, schema: RECIPE_SCHEMA, temperature: 0.7 });
   const stamp = Date.now();
   return {
     advice: r.advice || '',
