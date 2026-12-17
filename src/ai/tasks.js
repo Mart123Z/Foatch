@@ -134,12 +134,13 @@ const RECIPE_SCHEMA = {
           cat: { type: 'STRING', enum: ['Petit-déjeuner', 'Plat', 'Encas', 'Dessert'] },
           time: { type: 'NUMBER', description: 'Temps total en minutes' },
           level: { type: 'NUMBER', description: '1 très facile, 2 facile, 3 plus technique' },
+          cost: { type: 'NUMBER', description: 'Coût estimé d\'une portion en euros, prix de supermarché en France' },
           kcal: num, protein: num, carbs: num, fat: num,
           ingredients: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Ingrédients pour une portion, avec quantités en grammes ou unités' },
           steps: { type: 'ARRAY', items: { type: 'STRING' }, description: '2 à 5 étapes courtes' },
           why: { type: 'STRING', description: 'Une phrase : pourquoi ce plat convient maintenant' }
         },
-        required: ['name', 'emoji', 'cat', 'time', 'level', 'kcal', 'protein', 'carbs', 'fat', 'ingredients', 'steps', 'why']
+        required: ['name', 'emoji', 'cat', 'time', 'level', 'cost', 'kcal', 'protein', 'carbs', 'fat', 'ingredients', 'steps', 'why']
       }
     }
   },
@@ -178,6 +179,7 @@ Règles :
       id: `ai-${stamp}-${i}`,
       name: x.name || 'Plat', emoji: x.emoji || '🍽️', cat: x.cat || 'Plat',
       time: Math.round(n(x.time)) || 15, level: Math.min(3, Math.max(1, Math.round(n(x.level)) || 1)),
+      cost: Math.round(n(x.cost) * 10) / 10,
       kcal: Math.round(n(x.kcal)), protein: Math.round(n(x.protein)), carbs: Math.round(n(x.carbs)), fat: Math.round(n(x.fat)),
       ingredients: (x.ingredients || []).filter(Boolean), steps: (x.steps || []).filter(Boolean),
       why: x.why || '', tags: [], ai: true
