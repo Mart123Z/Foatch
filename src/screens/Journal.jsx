@@ -6,7 +6,7 @@ import { fmt, timeLabel, dayLabel, isToday, goalsOf, mealTotals } from '../util.
 import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
 import TrendChart from './TrendChart.jsx';
 
-export default function Journal({ user, profile, day, setDay, onOpenMeal, updateProfile, refreshExport }) {
+export default function Journal({ user, profile, day, setDay, onOpenMeal, onOpenSettings, updateProfile, refreshExport }) {
   const [meals, setMeals] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState(null);
@@ -81,7 +81,7 @@ export default function Journal({ user, profile, day, setDay, onOpenMeal, update
         <div className="day-nav">
           <button className="icon-btn" aria-label="Jour précédent" onClick={() => shift(-1)}><IconBack /></button>
           <button className="icon-btn" aria-label="Jour suivant" onClick={() => shift(1)} disabled={isToday(day)}><IconNext /></button>
-          <div className="avatar" aria-hidden="true">{initial}</div>
+          <button className="avatar avatar-btn" aria-label="Profil et réglages" onClick={onOpenSettings}>{initial}</button>
         </div>
       </header>
 

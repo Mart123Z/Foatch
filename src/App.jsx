@@ -9,7 +9,7 @@ import Settings from './screens/Settings.jsx';
 import AiGoals from './screens/AiGoals.jsx';
 import Onboarding from './screens/Onboarding.jsx';
 import Recipes from './screens/Recipes.jsx';
-import { IconJournal, IconPlus, IconRecipes, IconSettings } from './icons.jsx';
+import { IconJournal, IconPlus, IconRecipes } from './icons.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -55,7 +55,7 @@ export default function App() {
         {route.name === 'journal' && (
           <Journal user={user} profile={profile} day={day} setDay={setDay}
             updateProfile={updateProfile} refreshExport={refreshExport}
-            onOpenMeal={(id) => go('meal', { mealId: id })} />
+            onOpenMeal={(id) => go('meal', { mealId: id })} onOpenSettings={() => go('settings')} />
         )}
         {(route.name === 'new' || route.name === 'meal') && (
           <NewMeal user={user} profile={profile} mealId={route.mealId} day={day}
@@ -67,23 +67,20 @@ export default function App() {
         )}
         {route.name === 'settings' && (
           <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport}
-            onAiGoals={() => go('ai-goals')} />
+            onAiGoals={() => go('ai-goals')} onBack={() => go('journal')} />
         )}
         {route.name === 'ai-goals' && (
           <AiGoals profile={profile} updateProfile={updateProfile} onClose={() => go('settings')} />
         )}
       </main>
-      {['journal', 'recipes', 'settings'].includes(route.name) && (
+      {['journal', 'recipes'].includes(route.name) && (
         <nav className="tabbar">
           <button className={route.name === 'journal' ? 'tab active' : 'tab'} onClick={() => go('journal')}>
             <IconJournal />Journal
           </button>
+          <button className="fab" aria-label="Ajouter un repas" onClick={() => go('new')}><IconPlus width={26} height={26} /></button>
           <button className={route.name === 'recipes' ? 'tab active' : 'tab'} onClick={() => go('recipes')}>
             <IconRecipes />Recettes
-          </button>
-          <button className="fab" aria-label="Ajouter un repas" onClick={() => go('new')}><IconPlus width={26} height={26} /></button>
-          <button className={route.name === 'settings' ? 'tab active' : 'tab'} onClick={() => go('settings')}>
-            <IconSettings />Réglages
           </button>
         </nav>
       )}
