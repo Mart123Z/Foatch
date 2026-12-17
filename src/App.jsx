@@ -8,7 +8,8 @@ import NewMeal from './screens/NewMeal.jsx';
 import Settings from './screens/Settings.jsx';
 import AiGoals from './screens/AiGoals.jsx';
 import Onboarding from './screens/Onboarding.jsx';
-import { IconJournal, IconPlus, IconSettings } from './icons.jsx';
+import Recipes from './screens/Recipes.jsx';
+import { IconJournal, IconPlus, IconRecipes, IconSettings } from './icons.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -59,6 +60,10 @@ export default function App() {
           <NewMeal user={user} profile={profile} mealId={route.mealId} day={day}
             onDone={() => { refreshExport(); go('journal'); }} onCancel={() => go('journal')} />
         )}
+        {route.name === 'recipes' && (
+          <Recipes user={user} profile={profile} updateProfile={updateProfile}
+            onAte={() => { setDay(new Date()); refreshExport(); go('journal'); }} onOpenSettings={() => go('settings')} />
+        )}
         {route.name === 'settings' && (
           <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport}
             onAiGoals={() => go('ai-goals')} />
@@ -67,10 +72,13 @@ export default function App() {
           <AiGoals profile={profile} updateProfile={updateProfile} onClose={() => go('settings')} />
         )}
       </main>
-      {(route.name === 'journal' || route.name === 'settings') && (
+      {['journal', 'recipes', 'settings'].includes(route.name) && (
         <nav className="tabbar">
           <button className={route.name === 'journal' ? 'tab active' : 'tab'} onClick={() => go('journal')}>
             <IconJournal />Journal
+          </button>
+          <button className={route.name === 'recipes' ? 'tab active' : 'tab'} onClick={() => go('recipes')}>
+            <IconRecipes />Recettes
           </button>
           <button className="fab" aria-label="Ajouter un repas" onClick={() => go('new')}><IconPlus width={26} height={26} /></button>
           <button className={route.name === 'settings' ? 'tab active' : 'tab'} onClick={() => go('settings')}>
