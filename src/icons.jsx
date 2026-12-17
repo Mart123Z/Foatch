@@ -22,3 +22,7 @@ export const IconRecipes = () => (<svg {...base}><path d="M5 11h14a7 7 0 0 1-14 
 export const IconClock = () => (<svg {...base} width={14} height={14}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
 export const IconBookmark = ({ filled }) => (<svg {...base} width={20} height={20} fill={filled ? 'currentColor' : 'none'}><path d="M6 3h12v18l-6-4-6 4z" /></svg>);
 export const IconSearch = () => (<svg {...base} width={18} height={18}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>);
+export const IconCalendar = () => (<svg {...base}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2" /></svg>);
+export const IconCart = () => (<svg {...base}><path d="M3 4h2.2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6.2" /><circle cx="10" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg>);
+export const IconShare = () => (<svg {...base} width={18} height={18}><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>);
+export const IconCheck = () => (<svg {...base} width={16} height={16} strokeWidth={3}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>);

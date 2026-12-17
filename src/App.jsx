@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isConfigured } from './firebase.js';
-import { loadProfile, saveProfile, publishExport } from './data.js';
+import { loadProfile, saveProfile, publishExport, saveWeekPlan } from './data.js';
 import Login from './screens/Login.jsx';
 import Journal from './screens/Journal.jsx';
 import NewMeal from './screens/NewMeal.jsx';
@@ -9,7 +9,10 @@ import Settings from './screens/Settings.jsx';
 import AiGoals from './screens/AiGoals.jsx';
 import Onboarding from './screens/Onboarding.jsx';
 import Recipes from './screens/Recipes.jsx';
-import { IconJournal, IconPlus, IconRecipes } from './icons.jsx';
+import Week from './screens/Week.jsx';
+import Shopping from './screens/Shopping.jsx';
+import { mondayOf, weekKey } from './plan.js';
+import { IconCalendar, IconCart, IconJournal, IconPlus, IconRecipes } from './icons.jsx';
 import { Toast } from './notify.jsx';
 
 export default function App() {
@@ -17,6 +20,9 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [route, setRoute] = useState({ name: 'journal' });
   const [day, setDay] = useState(new Date());
+  const [monday, setMonday] = useState(() => mondayOf(new Date()));
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -40,6 +46,23 @@ export default function App() {
       .catch((e) => console.warn('Export JSON', e));
 
   const go = (name, extra = {}) => setRoute({ name, ...extra });
+
+  /* Planning d'une semaine : `next` est le nouveau planning, ou une fonction (dernier planning connu → nouveau),
+     pour ne pas écraser une modification faite pendant une demande à l'IA. Mis à jour tout de suite à l'écran,
+     puis enregistré ; on garde les 8 dernières semaines. */
+  const saveWeek = (key, next) => {
+    const cur = profileRef.current;
+    const plan = typeof next === 'function' ? next(cur.weekPlans?.[key] || null) : next;
+    const clean = JSON.parse(JSON.stringify(plan));
+    const all = { ...(cur.weekPlans || {}), [key]: clean };
+    const drop = Object.keys(all).sort().slice(0, Math.max(0, Object.keys(all).length - 8));
+    drop.forEach((k) => delete all[k]);
+    profileRef.current = { ...cur, weekPlans: all };
+    setProfile((p) => ({ ...p, weekPlans: all }));
+    return saveWeekPlan(user.uid, key, clean, drop);
+  };
+  const weekProps = { user, profile, monday, setMonday, plan: profile.weekPlans?.[weekKey(monday)] || null,
+    savePlan: (next) => saveWeek(weekKey(monday), next), updateProfile, onOpenSettings: () => go('settings') };
 
   // Premier lancement d'un nouveau compte : on fixe d'abord les objectifs.
   if (profile.onboarded === false) {
@@ -66,6 +89,11 @@ export default function App() {
           <Recipes user={user} profile={profile} updateProfile={updateProfile}
             onAte={() => { setDay(new Date()); refreshExport(); go('journal'); }} onOpenSettings={() => go('settings')} />
         )}
+        {route.name === 'week' && (
+          <Week {...weekProps} onShopping={() => go('shopping')}
+            onAte={() => { setDay(new Date()); refreshExport(); go('journal'); }} />
+        )}
+        {route.name === 'shopping' && <Shopping {...weekProps} onWeek={() => go('week')} />}
         {route.name === 'settings' && (
           <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport}
             onAiGoals={() => go('ai-goals')} onBack={() => go('journal')} />
@@ -75,18 +103,25 @@ export default function App() {
         )}
       </main>
       <Toast />
-      {['journal', 'recipes'].includes(route.name) && (
+      {['journal', 'recipes', 'week', 'shopping'].includes(route.name) && (
         <nav className="tabbar">
-          <button className={route.name === 'journal' ? 'tab active' : 'tab'} onClick={() => go('journal')}>
-            <IconJournal />Journal
-          </button>
+          <Tab name="journal" route={route} go={go} icon={<IconJournal />} label="Journal" />
+          <Tab name="recipes" route={route} go={go} icon={<IconRecipes />} label="Recettes" />
           <button className="fab" aria-label="Ajouter un repas" onClick={() => go('new')}><IconPlus width={26} height={26} /></button>
-          <button className={route.name === 'recipes' ? 'tab active' : 'tab'} onClick={() => go('recipes')}>
-            <IconRecipes />Recettes
-          </button>
+          <Tab name="week" route={route} go={go} icon={<IconCalendar />} label="Semaine" />
+          <Tab name="shopping" route={route} go={go} icon={<IconCart />} label="Courses" />
         </nav>
       )}
     </div>
+  );
+}
+
+function Tab({ name, route, go, icon, label }) {
+  const on = route.name === name;
+  return (
+    <button className={on ? 'tab active' : 'tab'} aria-current={on ? 'page' : undefined} onClick={() => go(name)}>
+      {icon}{label}
+    </button>
   );
 }
 

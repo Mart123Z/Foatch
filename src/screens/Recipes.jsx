@@ -17,7 +17,7 @@ const SORTS = [
   { key: 'cost', label: 'Prix', fn: (a, b) => (a.cost ?? 99) - (b.cost ?? 99) }
 ];
 // Coût estimé d'une portion, ex. « 2,40 € ».
-const euros = (v) => `${(Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+export const euros = (v) => `${(Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const AI_FILTERS = ['Rapide (20 min max)', 'Végétarien', 'Riche en protéines', 'Sans cuisson', 'Léger'];
 const SAVED = 'Gardées';
 
@@ -210,7 +210,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
   );
 }
 
-function RecipeRow({ r, left, saved, onOpen, onToggleSave }) {
+export function RecipeRow({ r, left, saved, onOpen, onToggleSave }) {
   return (
     <div className="recipe-row">
       <button className="recipe-main" onClick={onOpen}>
@@ -227,15 +227,18 @@ function RecipeRow({ r, left, saved, onOpen, onToggleSave }) {
           {r.why && <span className="recipe-why">{r.why}</span>}
         </span>
       </button>
-      <button className={saved ? 'icon-btn save on' : 'icon-btn save'} aria-label={saved ? 'Ne plus garder' : 'Garder cette recette'}
-        aria-pressed={saved} onClick={onToggleSave}><IconBookmark filled={saved} /></button>
+      {onToggleSave && (
+        <button className={saved ? 'icon-btn save on' : 'icon-btn save'} aria-label={saved ? 'Ne plus garder' : 'Garder cette recette'}
+          aria-pressed={saved} onClick={onToggleSave}><IconBookmark filled={saved} /></button>
+      )}
     </div>
   );
 }
 
 const PORTIONS = [0.5, 1, 1.5, 2];
 
-function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte }) {
+// planActions (depuis le planning) : { label, onReplace, onRemove }.
+export function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte, planActions }) {
   const [portions, setPortions] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -267,7 +270,7 @@ function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte }) {
         <header className="bar-head between">
           <div className="row">
             <button className="icon-btn" aria-label="Retour" onClick={onBack}><IconBack /></button>
-            <span className="muted small">{r.ai ? 'Idée de l’IA' : r.cat}</span>
+            <span className="muted small">{planActions?.label || (r.ai ? 'Idée de l’IA' : r.cat)}</span>
           </div>
           <button className={saved ? 'icon-btn save on' : 'icon-btn save'} aria-label={saved ? 'Ne plus garder' : 'Garder cette recette'}
             aria-pressed={saved} onClick={onToggleSave}><IconBookmark filled={saved} /></button>
@@ -302,6 +305,13 @@ function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte }) {
             ))}
           </div>
         </div>
+
+        {planActions && (
+          <div className="row">
+            <button className="btn ghost small-btn grow1" onClick={planActions.onReplace}>Changer de plat</button>
+            <button className="btn ghost small-btn grow1 danger-text" onClick={planActions.onRemove}>Retirer du planning</button>
+          </div>
+        )}
 
         <section className="card stack">
           <h2>Ingrédients <span className="muted small">{r.makes ? `pour ${r.makes}` : 'pour 1 portion'}</span></h2>

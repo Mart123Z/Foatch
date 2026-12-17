@@ -62,7 +62,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 
 /* Barre d'onglets */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(76px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--card); border-top: 1px solid var(--line2); display: flex; justify-content: space-around; align-items: center; z-index: 10; }
-.tab { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); min-width: 72px; padding: 6px; }
+.tab { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); min-width: 60px; padding: 6px 2px; }
 .tab.active { color: var(--brand-ink); font-weight: 600; }
 .fab { width: 58px; height: 58px; margin-top: -30px; border-radius: 29px; background: var(--accent); border: none; display: grid; place-items: center; color: #14201B; box-shadow: 0 6px 16px var(--shadow); }
 
@@ -471,3 +471,60 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .guide-p p { margin: 0; }
 .guide-p > .link { padding: 0; align-self: flex-start; }
 .key-box > .link { align-self: flex-start; padding: 2px 0; }
+
+/* Semaine : planning des repas */
+.stack.tight { gap: 4px; }
+.danger-text { color: var(--danger) !important; }
+.week-sum .stack.tight b { font-size: 15px; }
+.week-days { display: flex; flex-direction: column; gap: 10px; }
+.day-card { background: var(--card); border-radius: 16px; padding: 12px 12px 6px; display: flex; flex-direction: column; }
+.day-card.today { box-shadow: inset 0 0 0 2px var(--green); }
+.day-card.past { opacity: 0.6; }
+.day-head { padding-bottom: 6px; }
+.day-head b { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
+.day-head .over { color: var(--warm-ink); }
+.today-tag { font: 600 11px Inter, sans-serif; background: var(--green); color: #fff; border-radius: 999px; padding: 2px 8px; }
+.slot-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line2); min-height: 56px; }
+.slot-label { width: 68px; flex: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+.slot-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 8px 0; text-align: left; }
+.slot-emoji { width: 38px; height: 38px; border-radius: 11px; background: var(--line2); display: grid; place-items: center; font-size: 21px; flex: none; }
+.slot-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.slot-text b { font-size: 14px; line-height: 1.25; }
+.slot-empty { flex: 1; height: 40px; margin: 8px 0; border: 1.5px dashed var(--dash); border-radius: 11px; background: none; color: var(--brand-ink); font-weight: 600; font-size: 13px; text-align: left; padding: 0 12px; }
+.batch-tag { background: var(--warm-bg); color: var(--warm-ink); font-weight: 700; border-radius: 6px; padding: 0 6px; }
+.batch-card { gap: 12px; }
+.batch-head { display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 0; text-align: left; width: 100%; }
+.batch-head .link { padding: 0; flex: none; }
+.sheet-cats { margin: 0 -18px; padding: 0 18px 2px; }
+.pick-row { border: none; text-align: left; padding: 10px; gap: 12px; }
+.day-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day-pick button { height: 42px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; color: var(--ink2); }
+.day-pick button.on { background: var(--green); border-color: var(--green); color: #fff; }
+.time-seg button { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; }
+.time-seg button small { font-size: 11px; font-weight: 500; opacity: 0.8; }
+.batch-opts { display: flex; flex-direction: column; gap: 8px; background: var(--card); border-radius: 14px; padding: 12px; }
+.batch-opts select { height: 40px; }
+.people-n { min-width: 28px; text-align: center; font: 700 18px 'Space Grotesk', sans-serif; }
+.stepper > button:disabled { opacity: 0.4; }
+.plan-input { display: flex; gap: 8px; align-items: flex-end; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.plan-input textarea { flex: 1; min-width: 0; border: none; outline: none; resize: none; background: transparent; font-size: 16px; padding: 2px; }
+.plan-input .mic { background: var(--line2); }
+.plan-input .mic.on { background: var(--danger); color: #fff; }
+
+/* Courses */
+.stale { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--warm-bg); color: var(--warm-ink); border-radius: 12px; padding: 8px 8px 8px 12px; font-weight: 600; }
+.stale .btn { flex: none; }
+.shop-bar { background: var(--line2); margin-top: -6px; }
+.shop-group { display: flex; flex-direction: column; gap: 8px; }
+.shop-group .section { margin: 4px 0 0; font-family: Inter, sans-serif; }
+.shop-list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 16px; overflow: hidden; }
+.shop-list li { display: flex; align-items: center; border-bottom: 1px solid var(--line2); }
+.shop-list li:last-child { border-bottom: none; }
+.shop-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: none; padding: 12px 14px; text-align: left; font-size: 15px; }
+.shop-item .box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--dash); display: grid; place-items: center; flex: none; color: #fff; }
+.shop-item .qty { color: var(--muted); font-size: 13px; flex: none; max-width: 45%; text-align: right; }
+.shop-list li.done .box { background: var(--ok); border-color: var(--ok); }
+.shop-list li.done .grow, .shop-list li.done .qty { text-decoration: line-through; color: var(--muted); }
+.shop-list .icon-btn { color: var(--muted); flex: none; }
+.center-text { text-align: center; }
+.sheet > * { flex-shrink: 0; }
