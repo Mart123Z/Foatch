@@ -3,7 +3,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
 import { DEFAULT_MODEL } from '../data.js';
 import { fmt, goalsOf } from '../util.js';
-import { IconSpark } from '../icons.jsx';
+import { IconBack, IconSpark } from '../icons.jsx';
 import GeminiKey from './GeminiKey.jsx';
 import GoalsEditor, { MACROS } from './GoalsEditor.jsx';
 import HealthShortcut from './HealthShortcut.jsx';
@@ -16,7 +16,7 @@ function goalsOrigin(profile) {
   return 'Valeurs par défaut, pas encore personnalisées';
 }
 
-export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals }) {
+export default function Settings({ user, profile, updateProfile, refreshExport, onAiGoals, onBack }) {
   const [editGoals, setEditGoals] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [model, setModel] = useState(profile.model || DEFAULT_MODEL);
@@ -35,7 +35,10 @@ export default function Settings({ user, profile, updateProfile, refreshExport, 
 
   return (
     <div className="page">
-      <h1>Réglages</h1>
+      <header className="bar-head">
+        <button className="icon-btn" aria-label="Retour" onClick={onBack}><IconBack /></button>
+        <h1>Réglages</h1>
+      </header>
 
       <h3 className="section">Mes objectifs</h3>
       <section className="summary goals-card">

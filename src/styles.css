@@ -452,3 +452,5 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .sort-chip { border: 1px solid var(--line); background: var(--card); color: var(--ink2); border-radius: 999px; height: 32px; padding: 0 12px; font-size: 13px; font-weight: 600; }
 .sort-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
 .portion { display: flex; flex-direction: column; gap: 6px; }
+.avatar-btn { border: none; padding: 0; font: inherit; font-weight: 600; color: #fff; }
+.avatar-btn:active { transform: scale(0.95); }
