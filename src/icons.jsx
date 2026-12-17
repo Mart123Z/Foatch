@@ -18,3 +18,7 @@ export const IconLogo = () => (
   </svg>
 );
 export const IconChevronDown = () => (<svg {...base} width={22} height={22} strokeWidth={2.4}><path d="M6 9l6 6 6-6" /></svg>);
+export const IconRecipes = () => (<svg {...base}><path d="M5 11h14a7 7 0 0 1-14 0z" /><path d="M3 11h18M9 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5" /></svg>);
+export const IconClock = () => (<svg {...base} width={14} height={14}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
+export const IconBookmark = ({ filled }) => (<svg {...base} width={20} height={20} fill={filled ? 'currentColor' : 'none'}><path d="M6 3h12v18l-6-4-6 4z" /></svg>);
+export const IconSearch = () => (<svg {...base} width={18} height={18}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>);

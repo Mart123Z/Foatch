@@ -1,6 +1,6 @@
 import {
   collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, getDocs,
-  query, where, orderBy, onSnapshot, serverTimestamp, Timestamp
+  query, where, orderBy, limit, onSnapshot, serverTimestamp, Timestamp
 } from 'firebase/firestore';
 import { db, projectId } from './firebase.js';
 import { EXTRA_NUTRIENTS } from './nutrients.js';
@@ -74,6 +74,12 @@ export function watchMealsBetween(uid, start, end, cb) {
 export async function getMeal(uid, id) {
   const snap = await getDoc(doc(db, 'users', uid, 'meals', id));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+// Derniers repas enregistrés, du plus récent au plus ancien (pour les reprendre sans IA).
+export async function listRecentMeals(uid, max = 300) {
+  const snap = await getDocs(query(mealsCol(uid), orderBy('eatenAt', 'desc'), limit(max)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export async function saveMeal(uid, meal) {
