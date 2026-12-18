@@ -39,8 +39,12 @@ export default function App() {
     });
   }, []);
 
+  // L'animation de lancement (dans index.html) se termine dès que l'app a quelque chose à montrer.
+  const loading = isConfigured && (user === undefined || (user && !profile));
+  useEffect(() => { if (!loading) window.foatchReady?.(); }, [loading]);
+
   if (!isConfigured) return <NotConfigured />;
-  if (user === undefined || (user && !profile)) return <div className="splash">Foatch</div>;
+  if (loading) return <div className="splash" />;
   if (!user) return <Login />;
 
   const updateProfile = async (patch) => {

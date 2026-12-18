@@ -4,7 +4,7 @@
   --ink2: #34433C; --muted: #4D5C55; --line: #C9D3CD; --line2: #E6EBE8;
   --danger: #A3341F; --ok: #1E7A4F;
   --field: #F8FAF9; --placeholder: #DCE5DF; --dash: #9DB0A6; --shadow: rgba(15, 61, 46, 0.25);
-  --warm-bg: #FFF1E3; --warm-ink: #8A4A12; --hero-text: #C9DDD4; --brand-ink: #0F3D2E;
+  --warm-bg: #FFF1E3; --warm-ink: #8A4A12; --hero-text: #C9DDD4; --brand-ink: #0F3D2E; --mark: #E2E9E4;
   /* Couleurs des courbes et des macros (posées sur la carte verte, identiques en mode sombre) */
   --c-kcal: #F2A65A; --c-protein: #7CC4FF; --c-carbs: #F5D76E; --c-fat: #F28CB1;
   color-scheme: light dark;
@@ -17,7 +17,7 @@
     --bg: #0E1512; --card: #18211D; --ink: #E8EFEB; --ink2: #C3D0C9; --muted: #95A59D;
     --line: #34423B; --line2: #26312C; --danger: #F08A73; --ok: #6FD39C;
     --field: #111915; --placeholder: #26312C; --dash: #4F6259; --shadow: rgba(0, 0, 0, 0.5);
-    --warm-bg: #3A2714; --warm-ink: #F5C08A; --hero-text: #B5CEC3; --brand-ink: #7FD1A8;
+    --warm-bg: #3A2714; --warm-ink: #F5C08A; --hero-text: #B5CEC3; --brand-ink: #7FD1A8; --mark: #131C17;
   }
 }
 
@@ -39,7 +39,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .row { display: flex; gap: 8px; align-items: center; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
-.splash { min-height: 100vh; display: grid; place-items: center; font: 700 32px 'Space Grotesk', sans-serif; color: var(--brand-ink); }
+.splash { min-height: 100vh; }
+
+/* Grand logo en filigrane dans le fond de l'app, coupé par les bords et fixe au défilement.
+   Il apparaît doucement à la fin de l'animation de lancement. */
+.bg-mark { position: fixed; z-index: -1; width: min(150vw, 840px); left: 50%; top: calc(80px + var(--safe-top)); transform: translateX(-47%);
+  pointer-events: none; opacity: 0; transition: opacity .9s ease .3s; }
+.launched .bg-mark { opacity: 1; }
+.bg-mark path { fill: none; stroke: var(--mark); stroke-width: 70; stroke-linecap: round; stroke-linejoin: round; }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .content { flex: 1; padding-bottom: calc(96px + var(--safe-bottom)); }
