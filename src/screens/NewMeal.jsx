@@ -4,7 +4,9 @@ import { resizeImage, thumbFromDataUrl } from '../images.js';
 import { speechSupported, startDictation } from '../speech.js';
 import { getMeal, saveMeal, deleteMeal } from '../data.js';
 import { EXTRA_NUTRIENTS } from '../nutrients.js';
-import { mealTypeFor, MEAL_TYPES, sumItems, fmt, toLocalInput, isToday } from '../util.js';
+import { mealTypeFor, MEAL_TYPES, sumItems, fmt, toLocalInput, isToday, goalsOf } from '../util.js';
+import PepinSays from '../pepin/PepinSays.jsx';
+import { mealTip } from '../pepin/coach.js';
 import AnalyzeLoader from '../AnalyzeLoader.jsx';
 import { usePastMeals, PastMealsShortcut, PastMealsPicker, PortionPicker, scaledCopy, isSnack } from './PastMeals.jsx';
 import { IconBack, IconCamera, IconImage, IconMic, IconPlus, IconSpark, IconX } from '../icons.jsx';
@@ -151,7 +153,7 @@ export default function NewMeal({ user, profile, mealId, day, draft, analysisRun
 
   if (step === 'review' && meal) {
     return (
-      <Review meal={meal} setMeal={setMeal} busy={busy} error={error} isEdit={Boolean(mealId)}
+      <Review goals={goalsOf(profile)} meal={meal} setMeal={setMeal} busy={busy} error={error} isEdit={Boolean(mealId)}
         reuse={reuse} setPortion={setPortion}
         onBack={mealId ? onCancel : leaveReview}
         onRetry={leaveReview} onSave={save} onDelete={remove} />
@@ -170,6 +172,9 @@ export default function NewMeal({ user, profile, mealId, day, draft, analysisRun
         <button className="icon-btn" aria-label="Retour" onClick={onCancel}><IconBack /></button>
         <h1>Nouveau repas</h1>
       </header>
+
+      <PepinSays className="capture-pepin" size={80} anim="regarde"
+        text="Montre-moi ton assiette ! Ajoute les emballages si tu les as, et dis-moi ce que je ne peux pas voir (huile, sauce…)." />
 
       <PastMealsShortcut past={past} defaultKind={mealTypeFor(defaultDate(day)) === 'Collation' ? 'snack' : 'meal'}
         onPick={pickPast} onSeeAll={(k) => { setPickerKind(k); setStep('history'); }} />
@@ -229,14 +234,14 @@ export default function NewMeal({ user, profile, mealId, day, draft, analysisRun
 
       <div className="footer">
         <button className="btn accent" onClick={analyze} disabled={busy || (analysisRunning && !mealId) || (!mainImage && !text.trim())}>
-          <IconSpark />{busy ? 'Analyse en cours…' : 'Analyser le repas'}
+          <IconSpark />{busy ? 'Pépin regarde…' : 'Analyser avec Pépin'}
         </button>
       </div>
     </div>
   );
 }
 
-function Review({ meal, setMeal, busy, error, isEdit, reuse, setPortion, onBack, onRetry, onSave, onDelete }) {
+function Review({ goals, meal, setMeal, busy, error, isEdit, reuse, setPortion, onBack, onRetry, onSave, onDelete }) {
   const [open, setOpen] = useState(null);
   const s = sumItems(meal.items);
   const set = (patch) => setMeal((m) => ({ ...m, ...patch }));
@@ -281,7 +286,9 @@ function Review({ meal, setMeal, busy, error, isEdit, reuse, setPortion, onBack,
         <label className="chip">Sodium <input type="number" inputMode="numeric" value={meal.sodium_mg} onChange={(e) => set({ sodium_mg: e.target.value })} /> mg</label>
         {meal.confidence && <span className="chip warm">Confiance : {meal.confidence}</span>}
       </div>
-      {meal.notes && <p className="muted small">{meal.notes}</p>}
+      {!isEdit && !reuse ? (
+        <PepinTip meal={meal} totals={s} goals={goals} />
+      ) : meal.notes && <p className="muted small">{meal.notes}</p>}
 
       <details className="extra-box">
         <summary>Autres nutriments <span className="muted small">({EXTRA_NUTRIENTS.filter((x) => Number(meal.extra?.[x.key]) > 0).length} renseignés)</span></summary>
@@ -337,4 +344,10 @@ function Review({ meal, setMeal, busy, error, isEdit, reuse, setPortion, onBack,
       </div>
     </div>
   );
+}
+
+// Le commentaire de Pépin sur le repas qu'il vient d'analyser (calculé une fois, à l'ouverture du résultat).
+function PepinTip({ meal, totals, goals }) {
+  const [tip] = useState(() => mealTip({ totals, items: meal.items, sodium: Number(meal.sodium_mg) || 0, goals, notes: meal.notes || '' }));
+  return <PepinSays className="meal-pepin" size={92} anim={tip.anim} text={tip.text} />;
 }

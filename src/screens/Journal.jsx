@@ -7,8 +7,10 @@ import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
 import TrendChart from './TrendChart.jsx';
 import PendingMeal from '../PendingMeal.jsx';
 import { useLaunchProgress } from '../launchCount.js';
+import PepinSays from '../pepin/PepinSays.jsx';
+import { dayTip } from '../pepin/coach.js';
 
-export default function Journal({ user, profile, day, setDay, pending, onOpenPending, onDismissPending, onOpenMeal, onOpenSettings, updateProfile, refreshExport }) {
+export default function Journal({ user, profile, day, setDay, pending, onOpenPending, onDismissPending, onOpenMeal, onOpenSettings, onGoRecipes, updateProfile, refreshExport }) {
   const [meals, setMeals] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState(null);
@@ -78,6 +80,14 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
     { key: 'carbs', label: 'Glucides', color: 'var(--c-carbs)' },
     { key: 'fat', label: 'Lipides', color: 'var(--c-fat)' }
   ];
+  const sodium = (meals || []).reduce((t, m) => t + (Number(m.totals?.sodium_mg) || 0), 0);
+  const tip = pending?.status === 'running'
+    ? { anim: 'reflechit', text: "Je regarde ton assiette… Tu peux continuer à utiliser l'app pendant ce temps." }
+    : pending?.status === 'done'
+      ? { anim: 'saut', text: `C'est prêt : ${pending.result?.name || 'ton repas'}. Touche la carte pour vérifier.` }
+      : pending?.status === 'error'
+        ? { anim: 'non', text: "Oups, je n'ai pas réussi à analyser ce repas. Touche la carte pour réessayer." }
+        : dayTip({ totals, goals, sodium, count: foods.length, today: isToday(day) });
   const shift = (d) => { const n = new Date(day); n.setDate(n.getDate() + d); setDay(n); };
   const initial = (user.displayName || user.email || '?').charAt(0).toUpperCase();
 
@@ -116,6 +126,12 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
           <IconChevronDown />
         </button>
       </section>
+
+      {meals && (
+        <PepinSays className="journal-pepin" size={92} anim={tip.anim} text={tip.text}>
+          {tip.action === 'recipes' && onGoRecipes && <button className="chip on-chip" onClick={onGoRecipes}>Trouve-moi une idée</button>}
+        </PepinSays>
+      )}
 
       <div className="health-line">
         <IconHeart />

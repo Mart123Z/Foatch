@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { hasAiKey } from '../ai/keys.js';
 import { buildShoppingList } from '../ai/planning.js';
 import { notify } from '../notify.jsx';
+import PepinSays from '../pepin/PepinSays.jsx';
 import {
   emptyPlan, plannedMeals, shoppingSig, localShoppingList, mergeShopping, groupByAisle, guessAisle, shoppingText, weekCost
 } from '../plan.js';
@@ -112,6 +113,7 @@ export default function Shopping({ profile, monday, setMonday, plan, savePlan, o
             {!sig && meals.length > 0 && <span className="muted small">Les repas prévus n’ont pas d’ingrédients (plats écrits à la main).</span>}
           </section>
           {error && <p className="error">{error}</p>}
+          {busy && <PepinSays className="shop-pepin" size={72} anim="reflechit" talk={false} text="J'additionne les ingrédients de la semaine et je range tout par rayon…" />}
 
           {(items.length > 0 || cur.shopping) && (
             <>

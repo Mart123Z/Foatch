@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Pepin3D from '../pepin/Pepin3D.jsx';
+import PepinSays, { PepinBubble } from '../pepin/PepinSays.jsx';
 import { listRecentMeals } from '../data.js';
 import { hasAiKey } from '../ai/keys.js';
 import { planWeek, TIME_OPTIONS, PLAN_FILTERS } from '../ai/planning.js';
@@ -138,9 +140,9 @@ export default function Week({ user, profile, updateProfile, monday, setMonday, 
 
       <section className="ai-card">
         <div className="row">
-          <div className="ai-icon"><IconSpark /></div>
+          <Pepin3D className="pepin-head" size={72} anim="chef" />
           <div className="stack">
-            <b>{count ? 'Refaire avec l’IA' : 'Planifier avec l’IA'}</b>
+            <b>{count ? 'Refaire avec Pépin' : 'Planifier avec Pépin'}</b>
             <span className="small">Des plats variés selon ton temps, avec ou sans batch cooking, et la liste de courses qui va avec.</span>
           </div>
         </div>
@@ -161,7 +163,7 @@ export default function Week({ user, profile, updateProfile, monday, setMonday, 
             </div>
             <button className="btn dark small-btn" onClick={onShopping}><IconCart />Courses</button>
           </div>
-          {cur.advice && <p className="muted small advice">{cur.advice}</p>}
+          {cur.advice && <PepinBubble text={cur.advice} tail="none" />}
         </section>
       )}
       {error && <p className="error">{error}</p>}
@@ -413,7 +415,7 @@ function AiPlanSheet({ user, profile, goals, plan, monday, updateProfile, onClos
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Planifier avec l'IA">
         <div className="between">
-          <h2>Planifier avec l’IA</h2>
+          <h2>Planifier avec Pépin</h2>
           <button className="icon-btn" aria-label="Fermer" onClick={onClose} disabled={busy}><IconX /></button>
         </div>
 
@@ -504,8 +506,9 @@ function AiPlanSheet({ user, profile, goals, plan, monday, updateProfile, onClos
 
         {error && <p className="error">{error}</p>}
         <div className="sheet-foot">
+          {busy && <PepinSays className="sheet-pepin" size={76} anim="chef" talk={false} text="Je te prépare une semaine variée, de saison, avec la liste de courses qui va avec…" />}
           <button className="btn accent" onClick={go} disabled={busy || !ok}>
-            <IconSpark />{busy ? 'L’IA prépare ta semaine…' : 'Créer ma semaine'}
+            <IconSpark />{busy ? 'Pépin prépare ta semaine…' : 'Créer ma semaine'}
           </button>
         </div>
       </div>

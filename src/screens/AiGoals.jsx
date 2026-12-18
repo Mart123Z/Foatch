@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import PepinSays from '../pepin/PepinSays.jsx';
 import { suggestGoals } from '../ai/tasks.js';
 import { hasAiKey } from '../ai/keys.js';
 import { speechSupported, startDictation } from '../speech.js';
@@ -109,9 +110,8 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
           ))}
         </section>
 
+        <PepinSays className="goals-pepin" size={92} anim="saut" text={result.reasons.join(' ')} />
         <div className="card stack">
-          <b className="row"><IconSpark />Pourquoi ces chiffres</b>
-          <ul className="reasons">{result.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
           {result.maintenance > 0 && <span className="small muted">Dépense estimée : {fmt(result.maintenance)} kcal par jour.</span>}
           <span className="small muted">{result.tip ? `${result.tip} ` : ''}Estimation de l'IA, pas un avis médical.</span>
         </div>
@@ -133,6 +133,8 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
         <button className="icon-btn" aria-label="Retour" onClick={onClose}><IconBack /></button>
         <h1>{title}</h1>
       </header>
+      <PepinSays className="goals-pepin" size={88} anim={busy ? 'reflechit' : 'oui'} talk={!busy}
+        text={busy ? 'Je calcule tes besoins…' : "Dis-moi qui tu es et ce que tu veux faire : je calcule tes objectifs et je t'explique pourquoi."} />
       <p className="small" style={{ margin: 0, color: 'var(--ink2)' }}>Ces infos servent seulement à calculer tes besoins. Elles restent sur ton compte.</p>
       {!hasKey && (
         <div className="card stack">
@@ -180,7 +182,7 @@ export default function AiGoals({ profile, updateProfile, onClose, onApplied = o
 
       <div className="footer">
         <button className="btn accent" onClick={compute} disabled={busy || missing || !hasKey}>
-          <IconSpark />{busy ? "L'IA calcule…" : !hasKey ? 'Ajoute une clé IA plus haut' : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
+          <IconSpark />{busy ? 'Pépin calcule…' : !hasKey ? 'Ajoute une clé IA plus haut' : missing ? 'Remplis poids, taille et âge' : 'Calculer mes objectifs'}
         </button>
       </div>
     </div>

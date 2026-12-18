@@ -1,13 +1,35 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
+
+// DEMO=1 : prototype sans compte ni clé, avec données d'exemple et IA simulée (dossier src/demo).
+const demo = process.env.DEMO === '1';
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+const DEMO_SWAP = {
+  'firebase/app': here('./src/demo/app.js'),
+  'firebase/auth': here('./src/demo/auth.js'),
+  'firebase/firestore': here('./src/demo/firestore.js')
+};
+const demoPlugin = {
+  name: 'foatch-demo',
+  enforce: 'pre',
+  async resolveId(source, importer, opts) {
+    if (DEMO_SWAP[source]) return DEMO_SWAP[source];
+    if (!importer || importer.includes('/src/demo/')) return null;
+    const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
+    if (r?.id.endsWith('/src/ai/keys.js')) return here('./src/demo/keys.js');
+    if (r?.id.endsWith('/src/InstallPrompt.jsx')) return here('./src/demo/DemoBar.jsx');
+    return null;
+  }
+};
 
 // L'app est servie par GitHub Pages sous https://mart123z.github.io/Foatch/
-const base = process.env.BASE_PATH || '/Foatch/';
+const base = demo ? './' : process.env.BASE_PATH || '/Foatch/';
 
 export default defineConfig({
   base,
-  plugins: [
+  plugins: demo ? [demoPlugin, react()] : [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
