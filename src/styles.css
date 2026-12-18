@@ -71,6 +71,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(76px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--card); border-top: 1px solid var(--line2); display: flex; justify-content: space-around; align-items: center; z-index: 10; }
 .tab { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); min-width: 60px; padding: 6px 2px; }
 .tab.active { color: var(--brand-ink); font-weight: 600; }
+/* Animation « Pop gourmand » du bouton + (src/pop.js) */
+.pop-screen { position: fixed; inset: 0; z-index: 12; overflow: hidden auto; background: var(--bg); }
+.pop-dots { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.pop-dots i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; }
 .fab { width: 58px; height: 58px; margin-top: -30px; border-radius: 29px; background: var(--accent); border: none; display: grid; place-items: center; color: #14201B; box-shadow: 0 6px 16px var(--shadow); }
 
 /* Journal */
