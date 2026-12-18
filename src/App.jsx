@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isConfigured } from './firebase.js';
 import { loadProfile, saveProfile, publishExport, saveWeekPlan } from './data.js';
@@ -16,6 +16,7 @@ import { IconCalendar, IconCart, IconJournal, IconPlus, IconRecipes } from './ic
 import { Toast, notify } from './notify.jsx';
 import { analyzeMeal } from './ai/tasks.js';
 import { thumbFromDataUrl } from './images.js';
+import { burstFrom, popIn, reducedMotion } from './pop.js';
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -30,6 +31,21 @@ export default function App() {
   profileRef.current = profile;
   const routeRef = useRef(route);
   routeRef.current = route;
+  // Ouverture animée de « Nouveau repas » par le bouton + : pendant l'animation, l'écran est posé en plein écran
+  // par-dessus le journal (qui reste affiché derrière), puis il reprend sa place normale.
+  const [pop, setPop] = useState(null); // null ou { x, y } : le centre du bouton +
+  const popRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!pop || !popRef.current) return;
+    const a = popIn(popRef.current, pop);
+    a.finished.catch(() => {}).then(() => setPop(null));
+    return () => a.cancel();
+  }, [pop]);
+  const popped = useRef(false);
+  useLayoutEffect(() => {
+    if (pop) popped.current = true;
+    else if (popped.current) { popped.current = false; window.scrollTo(0, 0); }
+  }, [pop]);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -57,6 +73,13 @@ export default function App() {
       .catch((e) => console.warn('Export JSON', e));
 
   const go = (name, extra = {}) => setRoute({ name, ...extra });
+  const addMeal = (e) => {
+    if (pop) return;
+    if (reducedMotion()) { go('new'); return; }
+    setPop({ ...burstFrom(e.currentTarget), from: route.name });
+    go('new');
+  };
+  const behind = pop ? pop.from : route.name; // l'écran affiché derrière pendant l'animation
 
   const startAnalysis = (inputs) => {
     const id = Date.now();
@@ -106,26 +129,28 @@ export default function App() {
   return (
     <div className="app">
       <main className="content">
-        {route.name === 'journal' && (
+        {behind === 'journal' && (
           <Journal user={user} profile={profile} day={day} setDay={setDay}
             updateProfile={updateProfile} refreshExport={refreshExport}
             pending={pending} onOpenPending={openPending} onDismissPending={() => setPending(null)}
             onOpenMeal={(id) => go('meal', { mealId: id })} onOpenSettings={() => go('settings')} />
         )}
         {(route.name === 'new' || route.name === 'meal') && (
-          <NewMeal key={route.draft?.id || route.mealId || 'new'} user={user} profile={profile} mealId={route.mealId} day={day}
-            draft={route.draft} analysisRunning={pending?.status === 'running'} onStartAnalysis={startAnalysis}
-            onDone={() => { refreshExport(); go('journal'); }} onCancel={() => go('journal')} />
+          <div ref={popRef} className={pop ? 'pop-screen' : undefined}>
+            <NewMeal key={route.draft?.id || route.mealId || 'new'} user={user} profile={profile} mealId={route.mealId} day={day}
+              draft={route.draft} analysisRunning={pending?.status === 'running'} onStartAnalysis={startAnalysis}
+              onDone={() => { refreshExport(); go('journal'); }} onCancel={() => go('journal')} />
+          </div>
         )}
-        {route.name === 'recipes' && (
+        {behind === 'recipes' && (
           <Recipes user={user} profile={profile} updateProfile={updateProfile}
             onAte={() => { setDay(new Date()); refreshExport(); go('journal'); }} onOpenSettings={() => go('settings')} />
         )}
-        {route.name === 'week' && (
+        {behind === 'week' && (
           <Week {...weekProps} onShopping={() => go('shopping')}
             onAte={() => { setDay(new Date()); refreshExport(); go('journal'); }} />
         )}
-        {route.name === 'shopping' && <Shopping {...weekProps} onWeek={() => go('week')} />}
+        {behind === 'shopping' && <Shopping {...weekProps} onWeek={() => go('week')} />}
         {route.name === 'settings' && (
           <Settings user={user} profile={profile} updateProfile={updateProfile} refreshExport={refreshExport}
             onAiGoals={() => go('ai-goals')} onBack={() => go('journal')} />
@@ -135,13 +160,13 @@ export default function App() {
         )}
       </main>
       <Toast />
-      {['journal', 'recipes', 'week', 'shopping'].includes(route.name) && (
+      {['journal', 'recipes', 'week', 'shopping'].includes(behind) && (
         <nav className="tabbar">
-          <Tab name="journal" route={route} go={go} icon={<IconJournal />} label="Journal" />
-          <Tab name="recipes" route={route} go={go} icon={<IconRecipes />} label="Recettes" />
-          <button className="fab" aria-label="Ajouter un repas" onClick={() => go('new')}><IconPlus width={26} height={26} /></button>
-          <Tab name="week" route={route} go={go} icon={<IconCalendar />} label="Semaine" />
-          <Tab name="shopping" route={route} go={go} icon={<IconCart />} label="Courses" />
+          <Tab name="journal" route={{ name: behind }} go={go} icon={<IconJournal />} label="Journal" />
+          <Tab name="recipes" route={{ name: behind }} go={go} icon={<IconRecipes />} label="Recettes" />
+          <button className="fab" aria-label="Ajouter un repas" onClick={addMeal}><IconPlus width={26} height={26} /></button>
+          <Tab name="week" route={{ name: behind }} go={go} icon={<IconCalendar />} label="Semaine" />
+          <Tab name="shopping" route={{ name: behind }} go={go} icon={<IconCart />} label="Courses" />
         </nav>
       )}
     </div>
