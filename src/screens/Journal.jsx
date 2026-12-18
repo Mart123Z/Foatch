@@ -14,6 +14,10 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
   const toastTimer = useRef(null);
   const [showChart, setShowChart] = useState(() => localStorage.getItem('foatch.chartOpen') === '1');
   const toggleChart = () => setShowChart((v) => { localStorage.setItem('foatch.chartOpen', v ? '0' : '1'); return !v; });
+  // Le graphique reste monté pendant la fermeture pour que la carte se replie en douceur.
+  const [chartMounted, setChartMounted] = useState(showChart);
+  useEffect(() => { if (showChart) setChartMounted(true); }, [showChart]);
+  const onExpandEnd = (e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows' && !showChart) setChartMounted(false); };
 
   useEffect(() => {
     setMeals(null);
@@ -99,8 +103,8 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
             </div>
           ))}
         </div>
-        <div className={showChart ? 'expand open' : 'expand'}>
-          <div>{showChart && <TrendChart uid={user.uid} endDay={day} goals={goals} />}</div>
+        <div className={showChart ? 'expand open' : 'expand'} onTransitionEnd={onExpandEnd}>
+          <div>{(showChart || chartMounted) && <TrendChart uid={user.uid} endDay={day} goals={goals} />}</div>
         </div>
         <button className={showChart ? 'chevron open' : 'chevron'} onClick={toggleChart}
           aria-expanded={showChart} aria-label={showChart ? 'Masquer le graphique' : 'Afficher le graphique des derniers jours'}>
