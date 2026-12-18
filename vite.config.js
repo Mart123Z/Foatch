@@ -18,7 +18,7 @@ export default defineConfig({
         description: 'Suivi nutritionnel par photo, analysé par IA',
         lang: 'fr',
         theme_color: '#0F3D2E',
-        background_color: '#F4F6F4',
+        background_color: '#1D3C2F',
         display: 'standalone',
         orientation: 'portrait',
         start_url: base,
@@ -33,7 +33,9 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // Le raccourci Santé se télécharge : ne pas le remplacer par la page de l'app
         navigateFallbackDenylist: [/\.shortcut$/],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Les écrans de démarrage iPhone ne servent qu'à l'iPhone : inutile de tous les garder hors ligne
+        globIgnores: ['splash/**']
       }
     })
   ]
