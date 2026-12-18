@@ -92,9 +92,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 
 /* Graphique dépliable dans la carte verte */
 .summary { position: relative; padding-bottom: 30px; }
-.expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease; margin-top: -12px; }
-.expand > div { overflow: hidden; min-height: 0; }
+.expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease, margin-top 0.35s ease; margin-top: -12px; }
+.expand > div { overflow: hidden; min-height: 0; opacity: 0; transition: opacity 0.25s ease; }
 .expand.open { grid-template-rows: 1fr; margin-top: 0; }
+.expand.open > div { opacity: 1; transition: opacity 0.3s ease 0.05s; }
 .chevron { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: 44px; height: 30px; border: none; background: none; color: var(--green-soft); display: grid; place-items: center; }
 .chevron svg { transition: transform 0.35s ease; }
 .chevron.open svg { transform: rotate(180deg); }
