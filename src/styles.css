@@ -535,3 +535,26 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .shop-list .icon-btn { color: var(--muted); flex: none; }
 .center-text { text-align: center; }
 .sheet > * { flex-shrink: 0; }
+
+/* Repas en cours d'analyse dans le journal */
+.loader-warn { margin: 6px 0 0; color: var(--warm-ink); background: var(--warm-bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; text-align: center; max-width: 320px; }
+.pending-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.pending-meal { display: flex; flex-direction: column; gap: 10px; width: 100%; background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 10px; text-align: left; color: inherit; font: inherit; }
+.pending-meal.done { border-color: var(--ok); }
+.pending-meal.error { border-color: var(--danger); }
+.pending-meal.running { cursor: default; }
+.pending-top { display: flex; gap: 12px; align-items: center; }
+.pending-top .meal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pending-thumb { position: relative; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; flex: none; }
+.pending-thumb img, .pending-thumb .thumb-empty { width: 56px; height: 56px; object-fit: cover; display: block; }
+.pending-thumb .shimmer { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.pending-pct { font: 700 17px 'Space Grotesk', Inter, sans-serif; color: var(--ink); }
+.pending-bar { margin: 0; height: 6px; border-radius: 3px; background: var(--line2); }
+.pending-bar > div { background: var(--accent); transition: width .25s linear; }
+.pending-meal.done .pending-bar > div { background: var(--ok); }
+.ok-text { color: var(--ok); font-weight: 600; }
+.err-text { color: var(--danger); font-weight: 600; }
+.pending-warn { margin: 0; color: var(--warm-ink); background: var(--warm-bg); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+.pending-error { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .pending-thumb .shimmer { animation: none; } .pending-bar > div { transition: none; } }

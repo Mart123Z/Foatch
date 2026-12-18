@@ -14,13 +14,14 @@ function defaultDate(day) {
   const d = new Date(day); d.setHours(12, 30, 0, 0); return d;
 }
 
-export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }) {
-  const [step, setStep] = useState(mealId ? 'loading' : 'capture');
-  const [mainImage, setMainImage] = useState('');
-  const [extras, setExtras] = useState([]);
-  const [text, setText] = useState('');
-  const [meal, setMeal] = useState(null);
-  const [error, setError] = useState('');
+export default function NewMeal({ user, profile, mealId, day, draft, analysisRunning, onStartAnalysis, onDone, onCancel }) {
+  // draft : analyse lancée depuis cet écran et terminée dans le journal (résultat ou erreur)
+  const [step, setStep] = useState(mealId ? 'loading' : draft?.result ? 'review' : 'capture');
+  const [mainImage, setMainImage] = useState(draft?.inputs.mainImage || '');
+  const [extras, setExtras] = useState(draft?.inputs.extras || []);
+  const [text, setText] = useState(draft?.inputs.text || '');
+  const [meal, setMeal] = useState(draft?.result || null);
+  const [error, setError] = useState(draft?.error || '');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [analysis, setAnalysis] = useState(null); // null, { done: false } ou { done: true, result }
@@ -68,6 +69,12 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
 
   const analyze = async () => {
     stopRef.current?.();
+    // Nouveau repas : l'analyse continue dans le journal (on peut naviguer dans l'app pendant ce temps)
+    if (!mealId && onStartAnalysis) {
+      const eatenAt = meal?.eatenAt || defaultDate(day);
+      onStartAnalysis({ mainImage, extras, text, eatenAt, mealType: meal?.mealType || mealTypeFor(eatenAt) });
+      return;
+    }
     setError(''); setBusy(true); setAnalysis({ done: false });
     try {
       const r = await analyzeMeal({ profile, mainImage, extraImages: extras, text });
@@ -218,9 +225,10 @@ export default function NewMeal({ user, profile, mealId, day, onDone, onCancel }
       </section>
 
       {error && <p className="error">{error}</p>}
+      {analysisRunning && !mealId && <p className="muted small">Un autre repas est en cours d'analyse. Attends qu'il soit prêt dans le journal.</p>}
 
       <div className="footer">
-        <button className="btn accent" onClick={analyze} disabled={busy || (!mainImage && !text.trim())}>
+        <button className="btn accent" onClick={analyze} disabled={busy || (analysisRunning && !mealId) || (!mainImage && !text.trim())}>
           <IconSpark />{busy ? 'Analyse en cours…' : 'Analyser le repas'}
         </button>
       </div>
