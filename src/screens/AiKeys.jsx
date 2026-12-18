@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { PROVIDERS, byId, canSee, detect, explain, identify, listModels, shortModel } from '../ai/providers.js';
-import { keysOf, keysPatch, newKeyId } from '../ai/keys.js';
-
-// Modèles déjà chargés pour chaque clé (le temps de la session, pour ne pas les redemander).
-const modelCache = new Map();
+import { PROVIDERS, byId, canSee, detect, explain, identify, shortModel } from '../ai/providers.js';
+import { cachedModels, getModels, keysOf, keysPatch, newKeyId, rememberModels, testKeys } from '../ai/keys.js';
 
 /* Gestion des clés IA : plusieurs clés, de services différents, dans l'ordre de priorité.
    compact : seulement le formulaire d'ajout et le guide (écran des objectifs IA). */
@@ -13,6 +10,8 @@ export default function AiKeys({ profile, updateProfile, compact = false }) {
   const [status, setStatus] = useState({ kind: '', text: '' });
   const [busy, setBusy] = useState(false);
   const [showGuide, setShowGuide] = useState(!keys.length);
+  const [tests, setTests] = useState({});
+  const [testing, setTesting] = useState(false);
 
   const save = (next) => updateProfile(keysPatch(next));
 
@@ -30,7 +29,7 @@ export default function AiKeys({ profile, updateProfile, compact = false }) {
     try {
       const { provider, models } = await identify(key);
       const k = { id: newKeyId(), p: provider.id, key, model: models[0].id };
-      modelCache.set(k.id, models);
+      rememberModels(k, models);
       await save([...keys, k]);
       setValue('');
       setShowGuide(false);
@@ -40,6 +39,23 @@ export default function AiKeys({ profile, updateProfile, compact = false }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  // Teste chaque clé avec une petite photo. Si le modèle choisi échoue mais qu'un autre modèle
+  // du même service répond, on le garde pour la suite.
+  const runTests = async () => {
+    setTesting(true); setTests({});
+    const results = await testKeys(profile, (id, r) => setTests((t) => ({ ...t, [id]: r })));
+    const fixed = keys.map((k) => {
+      const r = results.find(([id]) => id === k.id)?.[1];
+      return r?.ok && r.better ? { ...k, model: r.model } : k;
+    });
+    const changed = fixed.filter((k, i) => k !== keys[i]);
+    if (changed.length) {
+      setTests((t) => ({ ...t, ...Object.fromEntries(changed.map((k) => [k.id, { ...t[k.id], replaced: true }])) }));
+      await save(fixed);
+    }
+    setTesting(false);
   };
 
   return (
@@ -52,9 +68,12 @@ export default function AiKeys({ profile, updateProfile, compact = false }) {
               <KeyCard key={k.id} k={k} index={i}
                 onFirst={() => save([k, ...keys.filter((x) => x.id !== k.id)])}
                 onModel={(model) => save(keys.map((x) => (x.id === k.id ? { ...x, model } : x)))}
-                onDelete={() => save(keys.filter((x) => x.id !== k.id))} />
+                onDelete={() => save(keys.filter((x) => x.id !== k.id))} test={tests[k.id]} />
             ))}
           </div>
+          <button className="btn ghost small-btn" onClick={runTests} disabled={testing}>
+            {testing ? 'Test en cours…' : keys.length > 1 ? 'Tester toutes les clés avec une photo' : 'Tester la clé avec une photo'}
+          </button>
         </>
       )}
 
@@ -76,9 +95,9 @@ export default function AiKeys({ profile, updateProfile, compact = false }) {
   );
 }
 
-function KeyCard({ k, index, onFirst, onModel, onDelete }) {
+function KeyCard({ k, index, onFirst, onModel, onDelete, test }) {
   const p = byId(k.p);
-  const [models, setModels] = useState(modelCache.get(k.id) || null);
+  const [models, setModels] = useState(cachedModels(k));
   const [picking, setPicking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
@@ -90,8 +109,7 @@ function KeyCard({ k, index, onFirst, onModel, onDelete }) {
     if (models) return;
     setLoading(true);
     try {
-      const list = await listModels(p, k.key);
-      modelCache.set(k.id, list); setModels(list);
+      setModels(await getModels(k, { fresh: true }));
     } catch (e) {
       setErr(`${explain(e, p)}.`); setPicking(false);
     } finally {
@@ -130,6 +148,7 @@ function KeyCard({ k, index, onFirst, onModel, onDelete }) {
         </select>
       )}
       {err && <span className="error">{err}</span>}
+      {test && <TestLine test={test} />}
       <div className="row links-row">
         {!picking && <button className="link" onClick={pick} disabled={loading}>{loading ? 'Chargement…' : 'Changer de modèle'}</button>}
         {index > 0 && <button className="link" onClick={onFirst}>En premier</button>}
@@ -137,6 +156,20 @@ function KeyCard({ k, index, onFirst, onModel, onDelete }) {
       </div>
     </div>
   );
+}
+
+function TestLine({ test }) {
+  if (test.busy) return <span className="small muted">Test en cours…</span>;
+  if (test.ok) {
+    return (
+      <span className="ok">
+        ✓ Lit les photos{test.said ? ` (« ${test.said} »)` : ''}
+        {!test.replaced && test.model ? ` avec ${shortModel(test.model)}` : ''}
+        {test.replaced ? ` · Foatch utilise maintenant ${shortModel(test.model)}` : ''}
+      </span>
+    );
+  }
+  return <span className="error">✗ {test.notes.join(' · ') || 'Échec'}</span>;
 }
 
 function Guide() {

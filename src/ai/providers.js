@@ -47,7 +47,7 @@ export const PROVIDERS = [
     steps: ['Crée un compte sur Cerebras Cloud.', 'Ouvre « API Keys » et génère une clé.', 'Copie la clé (csk-…).'],
     limits: 'Gratuit avec des limites par minute et par jour. Ne lit pas les photos : sert pour le texte, les objectifs et les recettes.',
     best: 'Texte seulement, très rapide.' },
-  { id: 'cohere', name: 'Cohere', short: 'Co', color: '#39594D', free: true, kind: 'openai',
+  { id: 'cohere', noSchema: true, name: 'Cohere', short: 'Co', color: '#39594D', free: true, kind: 'openai',
     base: 'https://api.cohere.ai/compatibility/v1',
     match: (k) => /^[0-9A-Za-z]{40}$/.test(k),
     prefer: [/^command-a-vision/, /^command-a-03/, /^command-a(?!-reasoning|-translate)/, /^command-r-plus/, /^command-r/],
@@ -55,7 +55,7 @@ export const PROVIDERS = [
     steps: ['Crée un compte Cohere.', 'Dans « API Keys », copie la clé d’essai (Trial key), gratuite.', 'Colle-la ici (40 caractères).'],
     limits: 'Clé d’essai gratuite, limitée (environ 1 000 appels par mois), pour un usage personnel.',
     best: 'Bonne roue de secours.' },
-  { id: 'huggingface', name: 'Hugging Face', short: 'HF', color: '#FFB000', free: true, kind: 'openai',
+  { id: 'huggingface', noSchema: true, name: 'Hugging Face', short: 'HF', color: '#FFB000', free: true, kind: 'openai',
     base: 'https://router.huggingface.co/v1',
     match: (k) => /^hf_[0-9A-Za-z]{20,}$/.test(k),
     prefer: [/Llama-4-Maverick/, /Llama-4-Scout/, /Qwen2\.5-VL/, /gemma-3/, /gpt-oss-120b/, /Llama-3\.3-70B-Instruct/, /Qwen/],
@@ -86,7 +86,7 @@ export const PROVIDERS = [
     url: 'https://console.x.ai/', where: 'la console xAI',
     steps: ['Crée un compte sur la console xAI et ajoute du crédit.', '« API Keys » puis « Create API Key ».', 'Copie la clé (xai-…).'],
     limits: 'Payant à l’usage.' },
-  { id: 'deepseek', name: 'DeepSeek', short: 'DS', color: '#4D6BFE', free: false, kind: 'openai',
+  { id: 'deepseek', noSchema: true, name: 'DeepSeek', short: 'DS', color: '#4D6BFE', free: false, kind: 'openai',
     base: 'https://api.deepseek.com',
     match: (k) => /^sk-[0-9a-f]{32}$/.test(k),
     prefer: [/deepseek-chat/, /deepseek-reasoner/],
@@ -248,30 +248,21 @@ export function parseJson(text) {
   throw new ApiError(200, "L'IA n'a pas renvoyé de résultat lisible.", 'unreadable');
 }
 
-const GEMINI_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash'];
-
-/* Un appel : consigne + images (data URL JPEG) → objet JSON conforme au schéma (format Gemini). */
+/* Un appel : consigne + images (data URL JPEG) → objet JSON conforme au schéma (format Gemini).
+   Un seul modèle par appel : le choix d'un autre modèle ou d'une autre clé en cas d'échec se fait dans keys.js. */
 export async function callJson({ provider: p, key, model, prompt, images = [], schema, temperature = 0.3, maxTokens = 4096, signal }) {
   const b64 = (img) => img.split(',')[1];
 
   if (p.kind === 'gemini') {
     const parts = [{ text: prompt }, ...images.map((img) => ({ inline_data: { mime_type: 'image/jpeg', data: b64(img) } }))];
     const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema } };
-    const models = [model || GEMINI_FALLBACK[0], ...GEMINI_FALLBACK.filter((m) => m !== model)];
-    let last;
-    for (const m of models) {
-      try {
-        const r = await jfetch(`${p.base}/models/${encodeURIComponent(m)}:generateContent`, {
-          method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
-        });
-        const data = await r.json();
-        return parseJson(data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '');
-      } catch (e) {
-        last = e;
-        if (e.kind !== 'model') throw e;
-      }
-    }
-    throw last;
+    const r = await jfetch(`${p.base}/models/${encodeURIComponent(model || 'gemini-flash-latest')}:generateContent`, {
+      method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+    });
+    const data = await r.json();
+    const cand = data?.candidates?.[0];
+    if (!cand && data?.promptFeedback?.blockReason) throw new ApiError(200, 'Photo bloquée par le filtre du fournisseur.', 'bad');
+    return parseJson(cand?.content?.parts?.filter((x) => !x.thought).map((x) => x.text || '').join('') || '');
   }
 
   const json = toJsonSchema(schema);
@@ -293,22 +284,32 @@ export async function callJson({ provider: p, key, model, prompt, images = [], s
     return parseJson((data.content || []).map((c) => c.text || '').join(''));
   }
 
-  // Fournisseurs compatibles OpenAI : mode JSON + schéma dans la consigne.
+  // Fournisseurs compatibles OpenAI : schéma imposé (json_schema) si le modèle l'accepte, sinon mode JSON,
+  // sinon texte libre. Le schéma est aussi rappelé dans la consigne.
   const text = `${prompt}\n\nRéponds uniquement avec un objet JSON valide (sans texte autour) qui respecte ce schéma JSON :\n${JSON.stringify(json)}`;
   const content = images.length
     ? [{ type: 'text', text }, ...images.map((img) => ({ type: 'image_url', image_url: { url: img } }))]
     : text;
-  const body = { model, messages: [{ role: 'user', content }], response_format: { type: 'json_object' } };
+  const formats = [
+    ...(p.noSchema ? [] : [{ type: 'json_schema', json_schema: { name: 'reponse', schema: json, strict: false } }]),
+    { type: 'json_object' },
+    null
+  ];
+  const body = { model, messages: [{ role: 'user', content }] };
   if (!p.noTemp) body.temperature = temperature;
-  const send = (b) => jfetch(`${p.base}/chat/completions`, {
-    method: 'POST', signal, headers: { 'content-type': 'application/json', ...bearer(p, key) }, body: JSON.stringify(b)
-  });
   let r;
-  try { r = await send(body); } catch (e) {
-    // Certains modèles refusent le mode JSON : on réessaie sans.
-    if (e.kind !== 'bad' || !/response_format|json/i.test(e.message)) throw e;
-    delete body.response_format;
-    r = await send(body);
+  for (let i = 0; i < formats.length; i++) {
+    if (formats[i]) body.response_format = formats[i]; else delete body.response_format;
+    try {
+      r = await jfetch(`${p.base}/chat/completions`, {
+        method: 'POST', signal, headers: { 'content-type': 'application/json', ...bearer(p, key) }, body: JSON.stringify(body)
+      });
+      break;
+    } catch (e) {
+      // Format de réponse refusé par ce modèle : on essaie le suivant.
+      const formatRefused = (e.kind === 'bad' || e.status === 422) && /response_format|json|schema|structured/i.test(e.message);
+      if (!formatRefused || i === formats.length - 1) throw e;
+    }
   }
   const data = await r.json();
   const msg = data?.choices?.[0]?.message?.content;
@@ -327,6 +328,7 @@ export function explain(e, p) {
     case 'network': return `${n} injoignable`;
     case 'server': return `${n} a un problème (${e.status || '?'})`;
     case 'unreadable': return `${n} : réponse illisible`;
+    case 'timeout': return `${n} : trop long à répondre`;
     case 'format': return e.message;
     default: return `${n} : ${e.message || `erreur ${e.status}`}`;
   }
