@@ -565,3 +565,48 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .pending-warn { margin: 0; color: var(--warm-ink); background: var(--warm-bg); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
 .pending-error { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pending-thumb .shimmer { animation: none; } .pending-bar > div { transition: none; } }
+
+/* Pépin, la mascotte de l'IA */
+.pepin { flex: none; position: relative; }
+.pepin canvas { display: block; }
+.pepin-says { display: flex; gap: 4px; align-items: flex-start; }
+.pepin-says.column { flex-direction: column; align-items: center; gap: 6px; }
+.pepin-says.column .pepin-bubble { align-self: stretch; }
+.pepin-says .pepin { margin: -8px -6px 0 -12px; }
+.pepin-says.column .pepin { margin: 0; }
+.pepin-bubble { position: relative; flex: 1; min-width: 0; background: var(--card); color: var(--ink); border-radius: 18px; padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 3px; box-shadow: 0 4px 14px rgba(15, 61, 46, 0.10); }
+.pepin-bubble::before { content: ''; position: absolute; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.pepin-bubble.tail-left::before { left: -6px; top: 22px; }
+.pepin-bubble.tail-none::before { display: none; }
+.pepin-bubble.tail-top::before { left: calc(50% - 7px); top: -6px; }
+.pepin-bubble p { margin: 0; font-size: 15px; line-height: 1.4; position: relative; }
+.pepin-name { font-size: 12px; color: var(--brand-ink); position: relative; }
+.pepin-bubble.dark { background: var(--green-mid); color: #fff; box-shadow: none; }
+.pepin-bubble.dark .pepin-name { color: var(--accent); }
+.pepin-bubble.warm { background: var(--warm-bg); }
+.pepin-bubble.warm .pepin-name { color: var(--warm-ink); }
+.pepin-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; animation: pepin-blink .8s steps(1) infinite; }
+@keyframes pepin-blink { 50% { opacity: 0; } }
+.pepin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; position: relative; }
+.pepin-actions .chip { height: 36px; }
+.ai-card .pepin-head { margin: -10px -6px -10px -10px; }
+.loader .pepin-loader { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.loader.pepin-mode svg { width: min(52vw, 190px); margin-bottom: 4px; }
+.onboarding .pepin-hello { align-self: center; }
+.demo-pill { position: fixed; z-index: 60; right: 0; top: 42%; background: rgba(20, 32, 27, 0.85); color: #fff; border: none; border-radius: 10px 0 0 10px; font-size: 11px; font-weight: 700; padding: 10px 6px; writing-mode: vertical-rl; letter-spacing: .5px; }
+.demo-menu { position: fixed; z-index: 61; right: 36px; top: 30%; background: var(--card); border-radius: 16px; box-shadow: 0 10px 30px var(--shadow); padding: 8px; display: flex; flex-direction: column; min-width: 240px; }
+.demo-menu button { background: none; border: none; text-align: left; padding: 12px; border-radius: 10px; font-size: 15px; color: var(--ink); }
+.demo-menu button:hover { background: var(--line2); }
+.demo-menu p { margin: 4px 12px 8px; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .pepin-caret { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cook-mode { position: fixed; inset: 0; z-index: 40; background: var(--green); color: #fff; display: flex; flex-direction: column; gap: 14px; padding: calc(20px + var(--safe-top)) 20px calc(22px + var(--safe-bottom)); max-width: 560px; margin: 0 auto; animation: loader-in .25s ease; }
+.cook-top { display: flex; gap: 10px; align-items: center; }
+.cook-top .small { color: var(--green-soft); }
+.cook-close { width: 44px; height: 44px; border-radius: 12px; border: none; background: var(--green-mid); color: #fff; display: grid; place-items: center; }
+.cook-segs { display: flex; gap: 6px; } .cook-segs i { flex: 1; height: 6px; border-radius: 3px; background: var(--green-mid); } .cook-segs i.on { background: var(--accent); }
+.cook-n { color: var(--accent); font-weight: 600; font-size: 13px; }
+.cook-step { font-size: 26px; line-height: 1.2; font-weight: 700; }
+.cook-pepin { display: flex; align-items: flex-end; } .cook-pepin .pepin { margin: 0 -8px 0 -18px; } .cook-pepin .pepin-bubble { margin-bottom: 18px; }
+.cook-nav { display: flex; gap: 10px; } .cook-prev { background: transparent; border: 1px solid var(--green-soft); color: #fff; width: 110px; }
+.cook-mode .grow { flex: 1; }

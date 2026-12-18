@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { estimate, stageAt } from './progress.js';
+import Pepin3D from './pepin/Pepin3D.jsx';
 
 // Écran d'attente pendant l'analyse : une assiette qui se remplit.
 // La progression est estimée (voir progress.js)
@@ -60,9 +61,10 @@ export default function AnalyzeLoader({ done, onFinished }) {
   const stage = stageAt(p);
 
   return (
-    <div className={finished ? 'loader done' : 'loader'} role="status" aria-live="polite">
+    <div className={finished ? 'loader pepin-mode done' : 'loader pepin-mode'} role="status" aria-live="polite">
       <h1>Analyse du repas</h1>
       <div className="loader-body">
+        <Pepin3D anim={finished ? 'saut' : 'reflechit'} size={150} />
         <svg viewBox="-110 -110 220 220" aria-hidden="true">
           <circle r={R} className="loader-track" />
           <circle r={R} className="loader-ring" strokeDasharray={C} strokeDashoffset={C * (1 - p / 100)} transform="rotate(-90)" />
@@ -78,12 +80,12 @@ export default function AnalyzeLoader({ done, onFinished }) {
         {finished ? (
           <>
             <p className="loader-stage ok">✓ Analyse terminée</p>
-            <p className="loader-sub">Voici ce qu'il y a dans ton assiette</p>
+            <p className="loader-sub">Pépin a fini : voici ce qu'il y a dans ton assiette</p>
           </>
         ) : (
           <>
             <p className="loader-stage">{stage}…</p>
-            <p className="loader-sub">{p < 18 ? 'Ça prend en général quelques secondes' : ' '}</p>
+            <p className="loader-sub">{p < 18 ? 'Pépin regarde ton assiette, ça prend quelques secondes' : ' '}</p>
           </>
         )}
       </div>

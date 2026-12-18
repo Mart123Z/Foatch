@@ -133,7 +133,7 @@ export default function App() {
           <Journal user={user} profile={profile} day={day} setDay={setDay}
             updateProfile={updateProfile} refreshExport={refreshExport}
             pending={pending} onOpenPending={openPending} onDismissPending={() => setPending(null)}
-            onOpenMeal={(id) => go('meal', { mealId: id })} onOpenSettings={() => go('settings')} />
+            onOpenMeal={(id) => go('meal', { mealId: id })} onOpenSettings={() => go('settings')} onGoRecipes={() => go('recipes')} />
         )}
         {(route.name === 'new' || route.name === 'meal') && (
           <div ref={popRef} className={pop ? 'pop-screen' : undefined}>

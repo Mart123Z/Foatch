@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Pepin3D from '../pepin/Pepin3D.jsx';
+import { PepinBubble } from '../pepin/PepinSays.jsx';
+import CookMode from '../pepin/CookMode.jsx';
 import { watchMealsBetween, saveMeal } from '../data.js';
 import { suggestRecipes } from '../ai/tasks.js';
 import { hasAiKey } from '../ai/keys.js';
@@ -124,7 +127,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
 
       <section className="ai-card recipe-ai">
         <div className="row">
-          <div className="ai-icon"><IconSpark /></div>
+          <Pepin3D className="pepin-head" size={72} anim={busy ? 'reflechit' : ai ? 'oui' : 'regarde'} />
           <div className="stack">
             <b>Que manger maintenant ?</b>
             <span className="small">
@@ -148,7 +151,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
               ))}
             </div>
             <button className="btn accent" onClick={ask} disabled={busy}>
-              <IconSpark />{busy ? 'L’IA cherche des idées…' : ai ? 'Autres idées' : 'Demander à l’IA'}
+              <IconSpark />{busy ? 'Pépin cherche des idées…' : ai ? 'Autres idées' : 'Demander à Pépin'}
             </button>
           </>
         ) : (
@@ -163,7 +166,7 @@ export default function Recipes({ user, profile, updateProfile, onAte, onOpenSet
       {ai && (
         <section className="stack">
           <div className="label-row"><h2>Idées pour toi</h2><button className="link" onClick={() => setAi(null)}>Masquer</button></div>
-          {ai.advice && <p className="muted small advice">{ai.advice}</p>}
+          {ai.advice && <PepinBubble text={ai.advice} tail="none" />}
           <div className="recipe-list">
             {ai.recipes.map((r) => (
               <RecipeRow key={r.id} r={r} left={left} saved={isSaved(r)} onOpen={() => setOpen(r)} onToggleSave={() => toggleSave(r)} />
@@ -240,6 +243,7 @@ const PORTIONS = [0.5, 1, 1.5, 2];
 // planActions (depuis le planning) : { label, onReplace, onRemove }.
 export function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onAte, planActions }) {
   const [portions, setPortions] = useState(1);
+  const [cooking, setCooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const k = (v) => Math.round(v * portions * 10) / 10;
@@ -322,7 +326,9 @@ export function RecipeDetail({ recipe: r, saved, onToggleSave, onBack, user, onA
         <section className="card stack">
           <h2>Préparation</h2>
           <ol className="step-list">{r.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+          {r.steps.length > 1 && <button className="btn dark" onClick={() => setCooking(true)}>Cuisiner avec Pépin</button>}
         </section>
+        {cooking && <CookMode recipe={r} onClose={() => setCooking(false)} />}
 
         {error && <p className="error">{error}</p>}
         <div className="footer">
