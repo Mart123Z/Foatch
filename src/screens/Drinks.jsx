@@ -18,16 +18,18 @@ function Glass({ level }) {
 }
 
 // Carte « Hydratation » du journal : eau bue, caféine, boissons du jour.
-export function HydrationCard({ entries, drinks, prefs, onQuickGlass, onOpen, onDelete }) {
-  const t = dayDrinkTotals(entries);
+export function HydrationCard({ entries, grow = 1, drinks, prefs, onQuickGlass, onOpen, onDelete }) {
+  const real = dayDrinkTotals(entries);
+  // `grow` (0 → 1) fait monter les quantités au lancement de l'app ; l'alerte caféine suit la vraie valeur.
+  const t = { ...real, water: real.water * grow, caffeine: real.caffeine * grow };
   const glasses = Math.min(12, Math.max(1, Math.round(prefs.goalWaterMl / prefs.glassMl)));
   const filled = t.water / prefs.glassMl;
   const waterPct = Math.min(100, (t.water / prefs.goalWaterMl) * 100);
   const cafPct = Math.min(100, (t.caffeine / prefs.caffeineMaxMg) * 100);
-  const over = t.caffeine > prefs.caffeineMaxMg;
+  const over = real.caffeine > prefs.caffeineMaxMg;
 
   return (
-    <section className="card hydra">
+    <section className={grow < 1 ? 'card hydra counting' : 'card hydra'}>
       <div className="between">
         <div className="stack tight">
           <span className="label">Hydratation</span>

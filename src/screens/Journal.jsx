@@ -6,6 +6,7 @@ import { fmt, timeLabel, dayLabel, isToday, goalsOf, mealTotals } from '../util.
 import { IconBack, IconNext, IconHeart, IconChevronDown } from '../icons.jsx';
 import TrendChart from './TrendChart.jsx';
 import PendingMeal from '../PendingMeal.jsx';
+import { useLaunchProgress } from '../launchCount.js';
 
 export default function Journal({ user, profile, day, setDay, pending, onOpenPending, onDismissPending, onOpenMeal, onOpenSettings, updateProfile, refreshExport }) {
   const [meals, setMeals] = useState(null);
@@ -13,6 +14,9 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   const [showChart, setShowChart] = useState(() => localStorage.getItem('foatch.chartOpen') === '1');
+  // Au lancement, les totaux montent de 0 jusqu'à leur valeur (les objectifs, eux, ne bougent pas).
+  const grow = useLaunchProgress(meals !== null);
+  const counting = grow < 1;
   const toggleChart = () => setShowChart((v) => { localStorage.setItem('foatch.chartOpen', v ? '0' : '1'); return !v; });
 
   useEffect(() => {
@@ -63,7 +67,8 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
   );
   const goals = goalsOf(profile);
   const goal = goals.kcal;
-  const pct = Math.min(100, (totals.kcal / goal) * 100);
+  const shown = { kcal: totals.kcal * grow, protein: totals.protein * grow, carbs: totals.carbs * grow, fat: totals.fat * grow };
+  const pct = Math.min(100, (shown.kcal / goal) * 100);
   const macroRows = [
     { key: 'protein', label: 'Protéines', color: 'var(--c-protein)' },
     { key: 'carbs', label: 'Glucides', color: 'var(--c-carbs)' },
@@ -86,16 +91,16 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
         </div>
       </header>
 
-      <section className="summary">
+      <section className={counting ? 'summary counting' : 'summary'}>
         <span className="summary-label">Calories consommées</span>
-        <span className="summary-kcal">{fmt(totals.kcal)} <small>/ {fmt(goal)} kcal</small></span>
+        <span className="summary-kcal">{fmt(shown.kcal)} <small>/ {fmt(goal)} kcal</small></span>
         <div className="bar"><div style={{ width: `${pct}%` }} /></div>
         <div className="macros">
           {macroRows.map((r) => (
             <div key={r.key}>
               <span><i className="dot" style={{ background: r.color }} />{r.label}</span>
-              <b>{fmt(totals[r.key])} <small>/ {fmt(goals[r.key])} g</small></b>
-              <div className="bar thin"><div style={{ width: `${Math.min(100, (totals[r.key] / goals[r.key]) * 100)}%`, background: r.color }} /></div>
+              <b>{fmt(shown[r.key])} <small>/ {fmt(goals[r.key])} g</small></b>
+              <div className="bar thin"><div style={{ width: `${Math.min(100, (shown[r.key] / goals[r.key]) * 100)}%`, background: r.color }} /></div>
             </div>
           ))}
         </div>
@@ -114,7 +119,7 @@ export default function Journal({ user, profile, day, setDay, pending, onOpenPen
       </div>
 
       {meals && (
-        <HydrationCard entries={meals} drinks={drinks} prefs={prefs}
+        <HydrationCard entries={meals} grow={grow} drinks={drinks} prefs={prefs}
           onQuickGlass={quickGlass} onOpen={() => setSheet(true)} onDelete={(d) => remove(d).catch(() => showToast('Suppression impossible'))} />
       )}
 
